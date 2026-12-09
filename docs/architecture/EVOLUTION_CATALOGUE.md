@@ -29,3 +29,7 @@ The React catalogue viewer requests this same-origin endpoint only when the oper
 
 ## Qualification
 `SWP_CATALOG_E2E=1 bash tests/e2e/run_review.sh` runs the real Go end-to-end flow with disposable keys and two slots. `node --test web/tests/*.test.mjs` exercises the display parser and bounded response. After compiling Rust with `cargo build --locked -p swp-api`, run `bash tests/e2e/run_catalog_api.sh`. The packaged public snapshots and pins are demonstration artifacts, not independent trust anchors. The Go E2E regenerates complete evidence; the packaged snapshots alone do not include the full corresponding second ledger or keys. Keep real customer evidence out of Git.
+
+## RC2 transactional admission candidate
+
+The optional PostgreSQL-backed successor to this historical file-only design is specified in [ADR-0014](../adr/ADR-0014-TRANSACTIONAL-CATALOGUE.md). The inherited file mode remains supported. This does not replace the Go signature/ledger verifier or allow automatic model activation.

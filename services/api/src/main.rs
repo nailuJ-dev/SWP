@@ -48,6 +48,7 @@ type StorageRepositories = (
     Arc<dyn KnowledgeRepository>,
     Arc<dyn DecisionRepository>,
     Arc<dyn ContextSnapshotRepository>,
+    Option<sqlx::PgPool>,
 );
 
 #[derive(Clone)]
@@ -225,7 +226,7 @@ async fn main() {
         matches!(backend.as_str(), "postgres" | "memory"),
         "invalid storage backend"
     );
-    let (world, registry, knowledge, decisions, context_snapshots): StorageRepositories =
+    let (world, registry, knowledge, decisions, context_snapshots, catalogue_pool): StorageRepositories =
         if backend == "postgres" {
             let url = env::var("DATABASE_URL").expect("DATABASE_URL required");
             let pool = PgPoolOptions::new()
@@ -245,13 +246,14 @@ async fn main() {
                 .await
                 .expect("apply migration 0005_replay_context.sql");
             let pg_decisions = PostgresDecisionRepository::new(pool.clone());
-            let pg_snapshots = PostgresContextSnapshotRepository::new(pool);
+            let pg_snapshots = PostgresContextSnapshotRepository::new(pool.clone());
             (
                 Arc::new(pg_world.clone()),
                 Arc::new(pg_world),
                 Arc::new(pg_knowledge),
                 Arc::new(pg_decisions),
                 Arc::new(pg_snapshots),
+                Some(pool),
             )
         } else {
             (
@@ -260,6 +262,7 @@ async fn main() {
                 Arc::new(MemoryKnowledgeRepository::default()),
                 Arc::new(MemoryDecisionRepository::default()),
                 Arc::new(MemoryContextSnapshotRepository::default()),
+                None,
             )
         };
 
@@ -275,8 +278,12 @@ async fn main() {
 
     let models =
         models::ModelGateway::from_env().expect("valid optional model worker configuration");
-    let research_catalogue = research_catalog::ResearchCatalogue::from_env(auth.scope())
-        .expect("valid optional research catalogue configuration");
+    let research_catalogue = research_catalog::ResearchCatalogue::from_configuration(
+        auth.scope(),
+        catalogue_pool,
+    )
+    .await
+    .expect("valid optional research catalogue configuration");
     let app = Router::new()
         .route(
             "/healthz",

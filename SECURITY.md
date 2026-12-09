@@ -49,3 +49,7 @@ See `docs/security/AUDIT_V0.9_DEV5.md`. Signed validity windows are admission-ti
 
 ## dev.6 research catalogue boundary
 Only an independent operator may import full signed research evidence into a private, scoped catalogue. The optional Rust endpoint serves a startup-pinned snapshot read-only; it never receives research keys, writes World State or activates a model. The scope and pin come from trusted deployment configuration, never the request. Local exclusive publication is not WORM or cross-copy CAS. Keep the approved pin and signed source evidence outside the research lane, use a read-only mount, and do not commit real catalogues. See `docs/security/AUDIT_V0.9_DEV6.md`.
+
+## RC2 transactional catalogue candidate
+
+The operator command `swp-catalogue-admin` accepts only trusted, independently verified and pinned snapshots. It is not a signature verifier or an HTTP endpoint. Provision distinct database roles for admission and API reads as described in [ADR-0014](docs/adr/ADR-0014-TRANSACTIONAL-CATALOGUE.md). External head pins remain mandatory; stale database heads refuse reads. Snapshot/head constraints do not defend against a malicious schema owner or compromised independent verifier. Full RLS, live revocation, executable model lifecycle and backup/restore qualification remain outstanding. Do not treat this candidate as production-authorized.

@@ -41,6 +41,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f deploy/migrations/0003_assurance.sql
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f deploy/migrations/0004_audit_hardening.sql
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f deploy/migrations/0005_replay_context.sql
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" --single-transaction -f deploy/migrations/0006_research_catalogue.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -144,6 +145,8 @@ jobs:
           kill "$pid"
           wait "$pid" || true
           trap - EXIT
+      - name: Transactional catalogue API and operator admission E2E
+        run: bash tests/e2e/run_catalogue_postgres.sh
       - name: Rust fmt (release gate)
         if: always()
         run: cargo fmt --all -- --check
