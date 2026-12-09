@@ -53,3 +53,7 @@ Only an independent operator may import full signed research evidence into a pri
 ## RC2 transactional catalogue candidate
 
 The operator command `swp-catalogue-admin` accepts only trusted, independently verified and pinned snapshots. It is not a signature verifier or an HTTP endpoint. Provision distinct database roles for admission and API reads as described in [ADR-0014](docs/adr/ADR-0014-TRANSACTIONAL-CATALOGUE.md). External head pins remain mandatory; stale database heads refuse reads. Snapshot/head constraints do not defend against a malicious schema owner or compromised independent verifier. Full RLS, live revocation, executable model lifecycle and backup/restore qualification remain outstanding. Do not treat this candidate as production-authorized.
+
+## RC2 governed research registry
+
+See [ADR-0015](docs/adr/ADR-0015-GOVERNED-RESEARCH-REGISTRY.md). Migration 0007 adds catalogue-specific RLS and separate reader/admitter/governor grants, immutable projections, prospective revocation and bounded registry reads. Do not use the development owner fallback outside disposable environments. Historical catalogue bytes do not convey live authorization. The current registry exposes revocation status; all models remain research-only. The schema owner and independent verifier remain trusted. Full application RLS, executable artifact lifecycle and cross-cluster disaster recovery are not established by this slice.

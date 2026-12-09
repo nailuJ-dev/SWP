@@ -33,3 +33,7 @@ The React catalogue viewer requests this same-origin endpoint only when the oper
 ## RC2 transactional admission candidate
 
 The optional PostgreSQL-backed successor to this historical file-only design is specified in [ADR-0014](../adr/ADR-0014-TRANSACTIONAL-CATALOGUE.md). The inherited file mode remains supported. This does not replace the Go signature/ledger verifier or allow automatic model activation.
+
+## Governed registry candidate
+
+Migration 0007 adds a normalized research model/review projection, append-only prospective revocation, catalogue-specific RLS and the operator-only registry API. See [ADR-0015](../adr/ADR-0015-GOVERNED-RESEARCH-REGISTRY.md). No executable model or physical-world state transition is introduced.

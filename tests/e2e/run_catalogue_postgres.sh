@@ -18,7 +18,7 @@ pin2=$(sha256sum "$second" | cut -d' ' -f1)
 zero=$(printf '%064d' 0)
 export SWP_CELL_TENANT=public-demo SWP_STORAGE_BACKEND=postgres SWP_BIND=127.0.0.1:18084 SWP_MODELS_ENABLED=false
 export SWP_READ_TOKEN=catalog-db-e2e-read-credential-000000000 SWP_INGEST_TOKEN=catalog-db-e2e-ingest-credential-0000000
-export SWP_CATALOGUE_ADMIN_DATABASE_URL="$DATABASE_URL"
+export SWP_CATALOGUE_ADMIN_DATABASE_URL="${SWP_CATALOGUE_ADMIN_DATABASE_URL:-$DATABASE_URL}"
 unset SWP_RESEARCH_CATALOG_PATH SWP_RESEARCH_CATALOG_SHA256
 url=http://127.0.0.1:18084
 read=(-H "Authorization: Bearer $SWP_READ_TOKEN")

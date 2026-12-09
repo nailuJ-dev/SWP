@@ -173,6 +173,14 @@ pub async fn admit(
         .begin()
         .await
         .map_err(|_| "catalogue transaction failed")?;
+    sqlx::query("SET LOCAL lock_timeout = '5s'")
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| "catalogue transaction configuration failed")?;
+    sqlx::query("SET LOCAL statement_timeout = '10s'")
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| "catalogue transaction configuration failed")?;
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('swp-catalogue:' || $1,0))")
         .bind(tenant)
         .execute(&mut *tx)
@@ -220,7 +228,15 @@ pub async fn admit(
         .bind(&snapshot.bytes)
         .execute(&mut *tx)
         .await
-        .map_err(|_| "catalogue snapshot insert failed")?;
+        .map_err(|error| {
+            if error.as_database_error().is_some_and(|db| {
+                db.message() == "catalogue review authorization revoked"
+            }) {
+                "catalogue review authorization revoked"
+            } else {
+                "catalogue snapshot insert failed"
+            }
+        })?;
     if let Some(previous) = previous {
         let updated = sqlx::query("UPDATE research_catalogue_heads SET sha256=$1,generation=$2 WHERE tenant_id=$3 AND sha256=$4")
             .bind(&snapshot.pin)
@@ -273,6 +289,101 @@ pub async fn read_head(pool: &PgPool, tenant: &str, pin: &str) -> Result<Snapsho
     Ok(snapshot)
 }
 
+/// Read the live governance projection for one independently pinned head.
+/// A single SQL statement binds the snapshot, registry and revocation view.
+pub async fn read_registry(pool: &PgPool, tenant: &str, pin: &str) -> Result<Value, &'static str> {
+    if !safe_id(tenant) || !digest(pin) {
+        return Err("invalid catalogue scope or pin");
+    }
+    let row = sqlx::query(
+        r#"SELECT h.generation,s.sealed_bytes,
+        jsonb_build_object(
+            'scope',h.tenant_id,'catalogue_sha256',h.sha256,'generation',h.generation,
+            'production_activation_authorized',false,
+            'models',coalesce((
+                SELECT jsonb_agg(jsonb_build_object(
+                    'frozen_sha',m.frozen_sha,'candidate',m.candidate,'state',m.state,
+                    'first_catalogue_sha',m.first_catalogue_sha,'first_generation',m.first_generation
+                ) ORDER BY m.frozen_sha)
+                FROM research_model_versions m
+                WHERE m.tenant_id=h.tenant_id AND m.first_generation<=h.generation
+            ),'[]'::jsonb),
+            'reviews',coalesce((
+                SELECT jsonb_agg(jsonb_build_object(
+                    'policy_sha',r.policy_sha,'sequence',r.sequence,'run_id',r.run_id,
+                    'frozen_sha',r.frozen_sha,'reviewer',r.reviewer,'grade_sha',r.grade_sha,
+                    'ledger_head',r.ledger_head,'decision',r.decision,
+                    'admitted_catalogue_sha',r.admitted_catalogue_sha,
+                    'authorization_revoked',EXISTS(
+                        SELECT 1 FROM research_revocations v WHERE v.tenant_id=r.tenant_id
+                        AND ((v.kind='reviewer' AND v.digest=r.reviewer)
+                             OR (v.kind='policy' AND v.digest=r.policy_sha)))
+                ) ORDER BY r.policy_sha,r.sequence)
+                FROM research_model_reviews r
+                WHERE r.tenant_id=h.tenant_id AND r.admitted_generation<=h.generation
+            ),'[]'::jsonb)
+        ) AS registry
+        FROM research_catalogue_heads h
+        JOIN research_catalogue_snapshots s USING(tenant_id,sha256)
+        WHERE h.tenant_id=$1 AND h.sha256=$2"#,
+    )
+    .bind(tenant)
+    .bind(pin)
+    .fetch_optional(pool)
+    .await
+    .map_err(|_| "catalogue registry read failed")?
+    .ok_or("catalogue head missing or stale")?;
+    let bytes: Vec<u8> = row
+        .try_get("sealed_bytes")
+        .map_err(|_| "invalid head bytes")?;
+    let generation: i32 = row
+        .try_get("generation")
+        .map_err(|_| "invalid head generation")?;
+    let registry: Value = row
+        .try_get("registry")
+        .map_err(|_| "invalid registry projection")?;
+    let snapshot = Snapshot::parse(bytes, pin, tenant)?;
+    if generation != snapshot.generation() || !registry_matches(&snapshot, &registry) {
+        return Err("catalogue registry projection mismatch");
+    }
+    Ok(registry)
+}
+
+fn registry_matches(snapshot: &Snapshot, registry: &Value) -> bool {
+    let (Some(models), Some(reviews)) = (
+        registry["models"].as_array(),
+        registry["reviews"].as_array(),
+    ) else {
+        return false;
+    };
+    if models.len() != snapshot.document.models.len()
+        || reviews.len() != snapshot.document.reviews.len()
+    {
+        return false;
+    }
+    snapshot.document.models.iter().all(|model| {
+        models.iter().filter(|row| {
+            row["frozen_sha"] == model["FrozenSHA"]
+                && row["candidate"] == model["Candidate"]
+                && row["state"] == "research_only"
+        }).count() == 1
+    }) && snapshot.document.reviews.iter().all(|review| {
+        reviews.iter().filter(|row| {
+            [
+                ("policy_sha", "PolicySHA"),
+                ("sequence", "Sequence"),
+                ("run_id", "RunID"),
+                ("frozen_sha", "FrozenSHA"),
+                ("reviewer", "Reviewer"),
+                ("grade_sha", "GradeSHA"),
+                ("ledger_head", "Head"),
+                ("decision", "Decision"),
+            ].iter().all(|(stored, source)| row[*stored] == review[*source])
+                && row["authorization_revoked"].is_boolean()
+        }).count() == 1
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,6 +427,23 @@ mod tests {
         assert!(!candidate.extends(Some(&first)));
         value["Reviews"][1] = value["Reviews"][0].clone();
         assert!(synthetic(&value).is_err());
+    }
+
+    #[test]
+    fn registry_projection_must_match_pinned_evidence() {
+        let snapshot = parse(FIRST);
+        let r = &snapshot.document.reviews[0];
+        let m = &snapshot.document.models[0];
+        let mut projection = serde_json::json!({
+            "models": [{"frozen_sha":m["FrozenSHA"],"candidate":m["Candidate"],"state":"research_only"}],
+            "reviews": [{"policy_sha":r["PolicySHA"],"sequence":r["Sequence"],
+                "run_id":r["RunID"],"frozen_sha":r["FrozenSHA"],"reviewer":r["Reviewer"],
+                "grade_sha":r["GradeSHA"],"ledger_head":r["Head"],"decision":r["Decision"],
+                "authorization_revoked":true}]
+        });
+        assert!(registry_matches(&snapshot, &projection));
+        projection["reviews"][0]["decision"] = Value::String("defer".into());
+        assert!(!registry_matches(&snapshot, &projection));
     }
 
     #[test]

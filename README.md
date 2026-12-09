@@ -13,7 +13,7 @@ SWP is designed for civil infrastructure resilience, maritime and ocean science,
 | RC1 technical qualification | Passed: six mandatory gates, 12/12 GitHub Actions jobs on [qualified commit](https://github.com/nailuJ-dev/SWP/commit/6e47868a2d00bb192d0bdecc1618ecf64b572d07) |
 | Main integration | [Passing main campaign](https://github.com/nailuJ-dev/SWP/actions/runs/48327686116) |
 | Source version | 0.9.0-rc.1-pre.2 retained at qualification |
-| RC2 | Transactional catalogue admission candidate; qualification pending. Model lifecycle and revocation remain in development. |
+| RC2 | Transactional catalogue, persistent research registry and prospective revocation candidate; qualification pending. Executable model lifecycle remains out of scope. |
 | Production authorization | Not granted |
 
 See the [original qualification run](https://github.com/nailuJ-dev/SWP/actions/runs/48312631849) for executed tests and the release-gate evidence. Technical qualification is not an operational certification, a scientific performance claim or an authorization to deploy on untrusted networks.
@@ -173,6 +173,7 @@ Read [SECURITY.md](SECURITY.md) before deployment. Report vulnerabilities privat
 - [Evolution Fabric](docs/architecture/EVOLUTION_FABRIC.md)
 - [Research catalogue](docs/architecture/EVOLUTION_CATALOGUE.md)
 - [Transactional catalogue admission](docs/adr/ADR-0014-TRANSACTIONAL-CATALOGUE.md)
+- [Governed research registry and restricted PostgreSQL roles](docs/adr/ADR-0015-GOVERNED-RESEARCH-REGISTRY.md)
 - [Canonical engineering constraints](AGENTS.md)
 
 ## License

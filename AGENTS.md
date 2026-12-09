@@ -89,3 +89,7 @@ Never claim a test/build was run unless it was actually run.
 - Independent Go signed-review verification and external snapshot/head pins remain mandatory. No production HTTP write path; administrative admission uses an explicitly supplied operator DB credential.
 - Preserve exact snapshot bytes, tenant scope, unique slots/runs, append-only review history and atomic single-successor CAS. Idempotency is limited to the exact current snapshot and original predecessor. Reject stale, forked or rewritten history.
 - Optional DB read mode checks the independently pinned authoritative head on every GET; stale pin fails closed. Never auto-activate models. Qualify migration 0006, concurrency and real API/CLI E2E on disposable PostGIS. See ADR-0014.
+
+## RC2 governance invariants
+- Registry projection and snapshot/head admission are atomic. Preserve exact immutable review and candidate identity. Research-only records cannot be promoted or loaded as executable models.
+- Prospective reviewer/policy revocation uses the same tenant lock as admission. Historical evidence remains available but is not current authorization. Governed DB access uses separate session login identities and RLS; no caller-controlled tenant GUC. Independent Go verification remains mandatory. Run the complete catalogue governance E2E, including restricted logins and actual backup/restore. See ADR-0015.

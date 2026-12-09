@@ -107,7 +107,10 @@ impl AuthConfig {
                 && path.ends_with("/replay"));
         let read = read
             || (*method == Method::GET
-                && matches!(path, "/api/v1/models/registry" | "/api/v1/research/catalog"))
+                && matches!(
+                    path,
+                    "/api/v1/models/registry" | "/api/v1/research/catalog" | "/api/v1/research/registry"
+                ))
             || (*method == Method::POST
                 && (path == "/api/v1/models/infer"
                     || (path.starts_with("/api/v1/models/captures/")
