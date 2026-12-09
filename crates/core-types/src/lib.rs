@@ -13,7 +13,11 @@ pub struct EntityId(pub Uuid);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum EpistemicStatus { Observed, Estimated, Predicted }
+pub enum EpistemicStatus {
+    Observed,
+    Estimated,
+    Predicted,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BitemporalWindow {

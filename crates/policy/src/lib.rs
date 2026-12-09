@@ -3,11 +3,16 @@ use std::collections::HashSet;
 use swp_agent_runtime::RiskClass;
 use thiserror::Error;
 
-pub const DEFAULT_POLICY_JSON: &str = include_str!("../../../policies/default-assurance-policy.json");
+pub const DEFAULT_POLICY_JSON: &str =
+    include_str!("../../../policies/default-assurance-policy.json");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum PolicyEffect { Permit, Deny, RequireHuman }
+pub enum PolicyEffect {
+    Permit,
+    Deny,
+    RequireHuman,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PolicyRule {
@@ -50,14 +55,21 @@ pub enum PolicyError {
 
 impl PolicySet {
     pub fn from_json(input: &str) -> Result<Self, PolicyError> {
-        let mut set: Self = serde_json::from_str(input).map_err(|e| PolicyError::InvalidDocument(e.to_string()))?;
-        if set.version.trim().is_empty() || set.rules.is_empty() { return Err(PolicyError::InvalidPolicySet); }
-        let mut ids = HashSet::new();
-        let mut priorities = HashSet::new();
-        if set.rules.iter().any(|rule| rule.id.trim().is_empty() || !ids.insert(rule.id.clone()) || !priorities.insert(rule.priority)) {
+        let mut set: Self =
+            serde_json::from_str(input).map_err(|e| PolicyError::InvalidDocument(e.to_string()))?;
+        if set.version.trim().is_empty() || set.rules.is_empty() {
             return Err(PolicyError::InvalidPolicySet);
         }
-        set.rules.sort_by(|a, b| b.priority.cmp(&a.priority));
+        let mut ids = HashSet::new();
+        let mut priorities = HashSet::new();
+        if set.rules.iter().any(|rule| {
+            rule.id.trim().is_empty()
+                || !ids.insert(rule.id.clone())
+                || !priorities.insert(rule.priority)
+        }) {
+            return Err(PolicyError::InvalidPolicySet);
+        }
+        set.rules.sort_by_key(|a| std::cmp::Reverse(a.priority));
         Ok(set)
     }
 
@@ -66,8 +78,12 @@ impl PolicySet {
     }
 
     pub fn evaluate(&self, ctx: &PolicyContext) -> PolicyReport {
-        let matched = self.rules.iter().find(|rule| ctx.risk >= rule.risk_at_least);
-        let (mut decision, rule_id) = matched.map(|r| (r.effect, Some(r.id.clone())))
+        let matched = self
+            .rules
+            .iter()
+            .find(|rule| ctx.risk >= rule.risk_at_least);
+        let (mut decision, rule_id) = matched
+            .map(|r| (r.effect, Some(r.id.clone())))
             .unwrap_or((self.default_effect, None));
         let mut reasons = Vec::new();
         if decision == PolicyEffect::RequireHuman {
@@ -78,8 +94,15 @@ impl PolicySet {
                 reasons.push("explicit human confirmation required by policy".into());
             }
         }
-        if decision == PolicyEffect::Deny { reasons.push("action denied by policy".into()); }
-        PolicyReport { policy_version: self.version.clone(), decision, matched_rule_id: rule_id, reasons }
+        if decision == PolicyEffect::Deny {
+            reasons.push("action denied by policy".into());
+        }
+        PolicyReport {
+            policy_version: self.version.clone(),
+            decision,
+            matched_rule_id: rule_id,
+            reasons,
+        }
     }
 }
 
@@ -88,19 +111,35 @@ mod tests {
     use super::*;
 
     fn ctx(risk: RiskClass, confirmed: bool) -> PolicyContext {
-        PolicyContext { action: "geo.execute".into(), risk, confirmed, data_classification: "tenant-policy".into() }
+        PolicyContext {
+            action: "geo.execute".into(),
+            risk,
+            confirmed,
+            data_classification: "tenant-policy".into(),
+        }
     }
 
     #[test]
     fn read_is_permitted() {
-        assert_eq!(PolicySet::default_embedded().evaluate(&ctx(RiskClass::Read, false)).decision, PolicyEffect::Permit);
+        assert_eq!(
+            PolicySet::default_embedded()
+                .evaluate(&ctx(RiskClass::Read, false))
+                .decision,
+            PolicyEffect::Permit
+        );
     }
 
     #[test]
     fn critical_requires_human_until_confirmed() {
         let set = PolicySet::default_embedded();
-        assert_eq!(set.evaluate(&ctx(RiskClass::Critical, false)).decision, PolicyEffect::RequireHuman);
-        assert_eq!(set.evaluate(&ctx(RiskClass::Critical, true)).decision, PolicyEffect::Permit);
+        assert_eq!(
+            set.evaluate(&ctx(RiskClass::Critical, false)).decision,
+            PolicyEffect::RequireHuman
+        );
+        assert_eq!(
+            set.evaluate(&ctx(RiskClass::Critical, true)).decision,
+            PolicyEffect::Permit
+        );
     }
 
     #[test]

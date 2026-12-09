@@ -30,7 +30,7 @@ class HTTPFlow(unittest.TestCase):
   a='2025-01-01T00:00:00Z'; b='2025-01-02T00:00:00Z'; m='2025-01-01T12:00:00Z'
   self.assertEqual(call('/api/v1/ingest/geojson',batch(a,'bad',True),WRITE)[0],422)
   self.assertEqual(call('/api/v1/world/snapshot'+q(a,now()))[1]['entities'],[])
-  code,r=call('/api/v1/ingest/geojson',batch(a,'operational'),WRITE);self.assertEqual(code,200);eid=r['entity_ids'][0];k1=now();time.sleep(.02)
+  code,r=call('/api/v1/ingest/geojson',batch(a,'operational'),WRITE);self.assertEqual(code,200,'fixture ingestion failed');eid=r['entity_ids'][0];k1=now();time.sleep(.02)
   self.assertEqual(call('/api/v1/ingest/geojson',batch(b,'degraded'),WRITE)[0],200)
   self.assertEqual(call('/api/v1/ingest/geojson',batch(b,'degraded'),WRITE)[0],200)
   self.assertEqual(call('/api/v1/world/entities/'+eid+q(m,now()))[1]['entity']['attributes']['status'],'operational')

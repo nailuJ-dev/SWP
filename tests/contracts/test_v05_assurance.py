@@ -1,5 +1,6 @@
 from pathlib import Path
 import unittest
+import re
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -58,7 +59,9 @@ class AssuranceFabricContracts(unittest.TestCase):
         start = api.index("async fn geo_execute")
         end = api.index("async fn voice_intent", start)
         body = api[start:end]
-        self.assertLess(body.index("preflight_http"), body.index("map_agent.execute"))
+        execution = re.search(r"\bmap_agent\s*\.\s*execute\s*\(", body)
+        self.assertIsNotNone(execution)
+        self.assertLess(body.index("preflight_http"), execution.start())
         ui = self.read("web/src/main.jsx")
         self.assertIn("Decision ID", ui)
         self.assertIn("assurance", ui)

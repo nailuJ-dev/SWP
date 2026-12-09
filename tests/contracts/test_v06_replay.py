@@ -1,5 +1,6 @@
 from pathlib import Path
 import unittest
+import re
 ROOT=Path(__file__).resolve().parents[2]
 class ReplayContracts(unittest.TestCase):
  def read(self,p):return (ROOT/p).read_text()
@@ -8,7 +9,10 @@ class ReplayContracts(unittest.TestCase):
   for forbidden in ('sqlx','reqwest','std::net','std::process','Command::new'):self.assertNotIn(forbidden,s)
  def test_capture_before_persistence(self):
   s=self.read('services/api/src/main.rs').split('async fn geo_execute(')[1].split('async fn voice_intent(')[0]
-  self.assertLess(s.index('recorder.finish'),s.index('state.decisions.put'));self.assertIn('replay_trace: Some(trace)',s)
+  capture=re.search(r'\brecorder\s*\.\s*finish\s*\(',s)
+  persist=re.search(r'\bstate\s*\.\s*decisions\s*\.\s*put\s*\(',s)
+  self.assertIsNotNone(capture);self.assertIsNotNone(persist)
+  self.assertLess(capture.start(),persist.start());self.assertIn('replay_trace: Some(trace)',s)
  def test_legacy_digest_layout(self):
   s=self.read('crates/assurance/src/lib.rs');self.assertIn('skip_serializing_if = "Option::is_none"',s);self.assertIn('false_r2.seal().is_err()',s)
  def test_snapshot_schema_is_append_only(self):

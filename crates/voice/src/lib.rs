@@ -32,7 +32,10 @@ pub trait SpeechToText: Send + Sync {
     async fn transcribe(&self, audio: &[u8]) -> Result<Transcript, VoiceError>;
 }
 
-pub fn intent_from_transcript(transcript: Transcript, threshold: f32) -> Result<VoiceIntent, VoiceError> {
+pub fn intent_from_transcript(
+    transcript: Transcript,
+    threshold: f32,
+) -> Result<VoiceIntent, VoiceError> {
     if transcript.text.trim().is_empty() {
         return Err(VoiceError::EmptyTranscript);
     }
@@ -52,7 +55,14 @@ mod tests {
 
     #[test]
     fn low_confidence_voice_requires_confirmation() {
-        let intent = intent_from_transcript(Transcript { text: "show degraded assets".into(), confidence: 0.62 }, DEFAULT_CONFIDENCE_THRESHOLD).unwrap();
+        let intent = intent_from_transcript(
+            Transcript {
+                text: "show degraded assets".into(),
+                confidence: 0.62,
+            },
+            DEFAULT_CONFIDENCE_THRESHOLD,
+        )
+        .unwrap();
         assert!(intent.confirmation_required);
     }
 }

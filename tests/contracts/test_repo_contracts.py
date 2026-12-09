@@ -8,7 +8,10 @@ class Contracts(unittest.TestCase):
  def test_api_exposes_two_clocks(self):
   s=(ROOT/'services/api/src/main.rs').read_text();self.assertIn('valid_at',s);self.assertIn('known_at',s)
  def test_postgres_upsert_is_transactional(self):
-  s=(ROOT/'crates/persistence-postgres/src/lib.rs').read_text();self.assertIn('begin().await',s);self.assertIn('tx.commit()',s)
+  s=(ROOT/'crates/persistence-postgres/src/lib.rs').read_text()
+  body=s.split('async fn upsert_entity_revisions(',1)[1].split('async fn entity_at(',1)[0]
+  self.assertRegex(body,r'\.begin\(\)\s*\.\s*await')
+  self.assertRegex(body,r'\btx\s*\.\s*commit\(\)\s*\.\s*await')
  def test_tenant_header_required(self): self.assertIn('x-swp-tenant',(ROOT/'services/api/src/main.rs').read_text())
  def test_source_registry_is_persisted(self):
   s=(ROOT/'services/api/src/main.rs').read_text();self.assertIn('put_source',s);self.assertIn('status\":\"stored',s.replace(' ',''))

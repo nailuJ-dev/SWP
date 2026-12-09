@@ -120,7 +120,9 @@ pub enum GeoDslError {
 }
 
 fn lex(input: &str) -> Result<Vec<String>, GeoDslError> {
-    if input.len()>4096 || input.chars().any(|c|c.is_control() && !c.is_whitespace()) {return Err(GeoDslError::InvalidFilter);}
+    if input.len() > 4096 || input.chars().any(|c| c.is_control() && !c.is_whitespace()) {
+        return Err(GeoDslError::InvalidFilter);
+    }
     if input.trim().is_empty() {
         return Err(GeoDslError::Empty);
     }
@@ -169,7 +171,10 @@ fn parse_bbox(token: &str) -> Result<SpatialScope, GeoDslError> {
         .ok_or(GeoDslError::InvalidBoundingBox)?;
     let values = inner
         .split(',')
-        .map(|v| v.parse::<f64>().map_err(|_| GeoDslError::InvalidBoundingBox))
+        .map(|v| {
+            v.parse::<f64>()
+                .map_err(|_| GeoDslError::InvalidBoundingBox)
+        })
         .collect::<Result<Vec<_>, _>>()?;
     if values.len() != 4 {
         return Err(GeoDslError::InvalidBoundingBox);
@@ -210,7 +215,9 @@ fn parse_display(token: &str) -> Result<Vec<DisplayKind>, GeoDslError> {
 
 pub fn compile(input: &str) -> Result<CompiledQuery, GeoDslError> {
     let tokens = lex(input)?;
-    if tokens.is_empty(){return Err(GeoDslError::Empty);}
+    if tokens.is_empty() {
+        return Err(GeoDslError::Empty);
+    }
     if !tokens[0].eq_ignore_ascii_case("FIND") {
         return Err(GeoDslError::UnknownVerb(tokens[0].clone()));
     }
@@ -233,27 +240,47 @@ pub fn compile(input: &str) -> Result<CompiledQuery, GeoDslError> {
     let mut i = 2usize;
     let mut seen = std::collections::HashSet::new();
     while i < tokens.len() {
-        let clause=tokens[i].to_ascii_uppercase();
-        if !seen.insert(clause.clone()){return Err(GeoDslError::DuplicateClause(clause));}
+        let clause = tokens[i].to_ascii_uppercase();
+        if !seen.insert(clause.clone()) {
+            return Err(GeoDslError::DuplicateClause(clause));
+        }
         match clause.as_str() {
             "WHERE" => {
                 if query.filter.is_some() {
                     return Err(GeoDslError::DuplicateClause("WHERE".into()));
                 }
-                let field = tokens.get(i + 1).ok_or_else(|| GeoDslError::MissingArgument("WHERE".into()))?;
-                let op = tokens.get(i + 2).ok_or_else(|| GeoDslError::MissingArgument("WHERE".into()))?;
-                let value = tokens.get(i + 3).ok_or_else(|| GeoDslError::MissingArgument("WHERE".into()))?;
-                if op != "=" || field.is_empty() || !field.bytes().all(|b| b.is_ascii_alphanumeric() || b==b'_') || value.trim().is_empty() || value.contains(['"','\'','\\']) {
+                let field = tokens
+                    .get(i + 1)
+                    .ok_or_else(|| GeoDslError::MissingArgument("WHERE".into()))?;
+                let op = tokens
+                    .get(i + 2)
+                    .ok_or_else(|| GeoDslError::MissingArgument("WHERE".into()))?;
+                let value = tokens
+                    .get(i + 3)
+                    .ok_or_else(|| GeoDslError::MissingArgument("WHERE".into()))?;
+                if op != "="
+                    || field.is_empty()
+                    || !field
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                    || value.trim().is_empty()
+                    || value.contains(['"', '\'', '\\'])
+                {
                     return Err(GeoDslError::InvalidFilter);
                 }
-                query.filter = Some(EqFilter { field: field.clone(), value: value.clone() });
+                query.filter = Some(EqFilter {
+                    field: field.clone(),
+                    value: value.clone(),
+                });
                 i += 4;
             }
             "WITHIN" => {
                 if query.spatial.is_some() {
                     return Err(GeoDslError::DuplicateClause("WITHIN".into()));
                 }
-                let raw = tokens.get(i + 1).ok_or_else(|| GeoDslError::MissingArgument("WITHIN".into()))?;
+                let raw = tokens
+                    .get(i + 1)
+                    .ok_or_else(|| GeoDslError::MissingArgument("WITHIN".into()))?;
                 query.spatial = Some(parse_bbox(raw)?);
                 i += 2;
             }
@@ -261,13 +288,21 @@ pub fn compile(input: &str) -> Result<CompiledQuery, GeoDslError> {
                 if query.time.is_some() {
                     return Err(GeoDslError::DuplicateClause("BETWEEN".into()));
                 }
-                let start = tokens.get(i + 1).ok_or_else(|| GeoDslError::MissingArgument("BETWEEN".into()))?;
+                let start = tokens
+                    .get(i + 1)
+                    .ok_or_else(|| GeoDslError::MissingArgument("BETWEEN".into()))?;
                 if tokens.get(i + 2).map(|s| s.eq_ignore_ascii_case("AND")) != Some(true) {
                     return Err(GeoDslError::InvalidTimeWindow);
                 }
-                let end = tokens.get(i + 3).ok_or_else(|| GeoDslError::MissingArgument("BETWEEN".into()))?;
-                let start = DateTime::parse_from_rfc3339(start).map_err(|_| GeoDslError::InvalidTimeWindow)?.with_timezone(&Utc);
-                let end = DateTime::parse_from_rfc3339(end).map_err(|_| GeoDslError::InvalidTimeWindow)?.with_timezone(&Utc);
+                let end = tokens
+                    .get(i + 3)
+                    .ok_or_else(|| GeoDslError::MissingArgument("BETWEEN".into()))?;
+                let start = DateTime::parse_from_rfc3339(start)
+                    .map_err(|_| GeoDslError::InvalidTimeWindow)?
+                    .with_timezone(&Utc);
+                let end = DateTime::parse_from_rfc3339(end)
+                    .map_err(|_| GeoDslError::InvalidTimeWindow)?
+                    .with_timezone(&Utc);
                 if start >= end {
                     return Err(GeoDslError::InvalidTimeWindow);
                 }
@@ -278,18 +313,26 @@ pub fn compile(input: &str) -> Result<CompiledQuery, GeoDslError> {
                 if !query.include.is_empty() {
                     return Err(GeoDslError::DuplicateClause("INCLUDE".into()));
                 }
-                let raw = tokens.get(i + 1).ok_or_else(|| GeoDslError::MissingArgument("INCLUDE".into()))?;
+                let raw = tokens
+                    .get(i + 1)
+                    .ok_or_else(|| GeoDslError::MissingArgument("INCLUDE".into()))?;
                 query.include = parse_include(raw)?;
                 i += 2;
             }
             "DISPLAY" => {
-                let raw = tokens.get(i + 1).ok_or_else(|| GeoDslError::MissingArgument("DISPLAY".into()))?;
+                let raw = tokens
+                    .get(i + 1)
+                    .ok_or_else(|| GeoDslError::MissingArgument("DISPLAY".into()))?;
                 query.display = parse_display(raw)?;
                 i += 2;
             }
             "LIMIT" => {
-                let raw = tokens.get(i + 1).ok_or_else(|| GeoDslError::MissingArgument("LIMIT".into()))?;
-                let limit = raw.parse::<usize>().map_err(|_| GeoDslError::InvalidLimit)?;
+                let raw = tokens
+                    .get(i + 1)
+                    .ok_or_else(|| GeoDslError::MissingArgument("LIMIT".into()))?;
+                let limit = raw
+                    .parse::<usize>()
+                    .map_err(|_| GeoDslError::InvalidLimit)?;
                 if !(1..=LIMIT_MAX).contains(&limit) {
                     return Err(GeoDslError::InvalidLimit);
                 }
@@ -301,11 +344,16 @@ pub fn compile(input: &str) -> Result<CompiledQuery, GeoDslError> {
     }
 
     let canonical = canonical(&query);
-    Ok(CompiledQuery { ast: query, canonical })
+    Ok(CompiledQuery {
+        ast: query,
+        canonical,
+    })
 }
 
 fn quote_value(v: &str) -> String {
-    if v.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ':')) {
+    if v.chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ':'))
+    {
         v.to_string()
     } else {
         format!("\"{}\"", v.replace('"', "\\\""))
@@ -315,7 +363,10 @@ fn quote_value(v: &str) -> String {
 pub fn canonical(q: &GeoQuery) -> String {
     let mut out = format!(
         "FIND {}",
-        match q.target { GeoQueryTarget::Entity => "entity", GeoQueryTarget::Event => "event" }
+        match q.target {
+            GeoQueryTarget::Entity => "entity",
+            GeoQueryTarget::Event => "event",
+        }
     );
     if let Some(f) = &q.filter {
         out.push_str(&format!(" WHERE {} = {}", f.field, quote_value(&f.value)));
@@ -323,18 +374,43 @@ pub fn canonical(q: &GeoQuery) -> String {
     if let Some(scope) = &q.spatial {
         match scope {
             SpatialScope::SelectedRegion => out.push_str(" WITHIN selected_region"),
-            SpatialScope::Bbox(b) => out.push_str(&format!(" WITHIN bbox({},{},{},{})", b.west, b.south, b.east, b.north)),
+            SpatialScope::Bbox(b) => out.push_str(&format!(
+                " WITHIN bbox({},{},{},{})",
+                b.west, b.south, b.east, b.north
+            )),
         }
     }
     if let Some(t) = &q.time {
-        out.push_str(&format!(" BETWEEN {} AND {}", t.start.to_rfc3339(), t.end.to_rfc3339()));
+        out.push_str(&format!(
+            " BETWEEN {} AND {}",
+            t.start.to_rfc3339(),
+            t.end.to_rfc3339()
+        ));
     }
     if !q.include.is_empty() {
-        let values = q.include.iter().map(|v| match v { IncludeKind::History => "history", IncludeKind::Evidence => "evidence", IncludeKind::Documentation => "documentation" }).collect::<Vec<_>>().join(",");
+        let values = q
+            .include
+            .iter()
+            .map(|v| match v {
+                IncludeKind::History => "history",
+                IncludeKind::Evidence => "evidence",
+                IncludeKind::Documentation => "documentation",
+            })
+            .collect::<Vec<_>>()
+            .join(",");
         out.push_str(&format!(" INCLUDE {values}"));
     }
     if !q.display.is_empty() {
-        let values = q.display.iter().map(|v| match v { DisplayKind::Markers => "markers", DisplayKind::Trajectory => "trajectory", DisplayKind::Table => "table" }).collect::<Vec<_>>().join(",");
+        let values = q
+            .display
+            .iter()
+            .map(|v| match v {
+                DisplayKind::Markers => "markers",
+                DisplayKind::Trajectory => "trajectory",
+                DisplayKind::Table => "table",
+            })
+            .collect::<Vec<_>>()
+            .join(",");
         out.push_str(&format!(" DISPLAY {values}"));
     }
     out.push_str(&format!(" LIMIT {}", q.limit));
@@ -364,17 +440,26 @@ mod tests {
 
     #[test]
     fn unknown_verb_fails_closed() {
-        assert!(matches!(compile("DELETE entity"), Err(GeoDslError::UnknownVerb(_))));
+        assert!(matches!(
+            compile("DELETE entity"),
+            Err(GeoDslError::UnknownVerb(_))
+        ));
     }
 
     #[test]
     fn invalid_bbox_is_rejected() {
-        assert_eq!(compile("FIND entity WITHIN bbox(4,5,3,8)"), Err(GeoDslError::InvalidBoundingBox));
+        assert_eq!(
+            compile("FIND entity WITHIN bbox(4,5,3,8)"),
+            Err(GeoDslError::InvalidBoundingBox)
+        );
     }
 
     #[test]
     fn inverted_time_is_rejected() {
-        assert_eq!(compile("FIND entity BETWEEN 2026-09-08T12:00:00Z AND 2026-09-08T11:00:00Z"), Err(GeoDslError::InvalidTimeWindow));
+        assert_eq!(
+            compile("FIND entity BETWEEN 2026-09-08T12:00:00Z AND 2026-09-08T11:00:00Z"),
+            Err(GeoDslError::InvalidTimeWindow)
+        );
     }
 }
 

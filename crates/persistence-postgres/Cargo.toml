@@ -22,6 +22,7 @@ swp-assurance = { path = "../assurance" }
 swp-context-agent = { path = "../context-agent" }
 
 [dev-dependencies]
+tokio.workspace = true
 swp-agent-runtime = { path = "../agent-runtime" }
 swp-confidence = { path = "../confidence" }
 swp-policy = { path = "../policy" }
