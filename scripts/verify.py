@@ -69,6 +69,9 @@ texts = {p:(root/p).read_text() for p in [
 ]}
 api = texts['services/api/src/main.rs']
 assurance = texts['crates/assurance/src/lib.rs']
+geo_body = api.split('async fn geo_execute(', 1)[1].split('async fn voice_intent(', 1)[0]
+preflight = re.search(r'\bpreflight_http\s*\(', geo_body)
+execution = re.search(r'\bmap_agent\s*\.\s*execute\s*\(', geo_body)
 checks = {
     # inherited world / knowledge / agentic invariants
     'bitemporal inherited': 'known_at' in api and 'valid_at' in api,
@@ -104,9 +107,9 @@ checks = {
     'postgres decision tenant scope': 'PostgresDecisionRepository' in texts['crates/persistence-postgres/src/lib.rs'] and 'WHERE tenant_id=$1 AND decision_id=$2' in texts['crates/persistence-postgres/src/lib.rs'],
     'postgres decision digest check': 'envelope.verify_digest()' in texts['crates/persistence-postgres/src/lib.rs'],
     'assurance routes': all(r in api for r in ['/api/v1/assurance/evaluate','/api/v1/decisions/{id}','/api/v1/decisions/{id}/reasoning']),
-    'geo execute preflight ordering': api.index('preflight_http', api.index('async fn geo_execute')) < api.index('map_agent.execute', api.index('async fn geo_execute')),
+    'geo execute preflight ordering': bool(preflight and execution and preflight.start() < execution.start()),
     'attributed confirmation': 'x-swp-actor' in api and 'confirmed=true' in api,
-    'decision persisted after execution': 'state.decisions.put' in api and 'DecisionEnvelope' in api,
+    'decision persisted after execution': bool(re.search(r'\bstate\s*\.\s*decisions\s*\.\s*put\s*\(', geo_body)) and 'DecisionEnvelope' in api,
     'ui assurance audit': 'Decision ID' in texts['web/src/main.jsx'] and 'envelopeDigest' in texts['web/src/main.jsx'] and 'assurance' in texts['web/src/main.jsx'],
     'ci applies assurance migration': '0003_assurance.sql' in texts['.github/workflows/ci.yml'],
 }
@@ -118,7 +121,7 @@ checks.update({
     'replay rejects missing and extra reads': 'pending.front()' in replay_src and 'pending.lock()' in replay_src,
     'replay no transport or database': all(x not in replay_src for x in ['reqwest','sqlx','std::net','std::process','Command::new']),
     'r2 bound to capture': 'replay_trace: Some(trace)' in api and 'ReproducibilityLevel::R2' in api,
-    'historic context bounded and scoped': 'linked_at>known_at' in context_src and 'ingested_at>known_at' in context_src and 'MAX_CAPTURE_BYTES' in context_src,
+    'historic context bounded and scoped': bool(re.search(r'\blinked_at\s*>\s*known_at\b', context_src)) and bool(re.search(r'\bingested_at\s*>\s*known_at\b', context_src)) and 'MAX_CAPTURE_BYTES' in context_src,
     'snapshot routes': '/api/v1/time-machine/snapshots/{id}/replay' in api,
     'sealed bytes postgres': 'sealed_bytes' in texts['crates/persistence-postgres/src/lib.rs'],
     'ci applies replay migration': '0005_replay_context.sql' in texts['.github/workflows/ci.yml'],

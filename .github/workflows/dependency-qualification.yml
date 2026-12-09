@@ -23,6 +23,15 @@ jobs:
             Cargo.lock
             cargo-metadata.json
           if-no-files-found: warn
+      # Temporary read-only transport of public lockfile candidates for P0 review.
+      - name: Export Rust lockfile candidate for review
+        if: github.ref == 'refs/heads/fix/rc1-qualification'
+        run: |
+          if ! git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
+            echo "SWP_LOCK_BLOB $(git hash-object Cargo.lock)"
+            base64 -w 120 Cargo.lock | sed 's/^/SWP_LOCK_CHUNK /'
+            echo SWP_LOCK_END
+          fi
       - name: RustSec audit
         run: |
           cargo install cargo-audit --locked
@@ -48,6 +57,14 @@ jobs:
           name: frontend-lockfile-candidate
           path: web/package-lock.json
           if-no-files-found: warn
+      - name: Export frontend lockfile candidate for review
+        if: github.ref == 'refs/heads/fix/rc1-qualification'
+        run: |
+          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+            echo "SWP_LOCK_BLOB $(git hash-object package-lock.json)"
+            base64 -w 120 package-lock.json | sed 's/^/SWP_LOCK_CHUNK /'
+            echo SWP_LOCK_END
+          fi
       - name: Frontend dependency audit
         run: npm audit --audit-level=high
       - name: Frontend build
