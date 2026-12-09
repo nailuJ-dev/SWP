@@ -69,7 +69,7 @@ impl PolicySet {
         }) {
             return Err(PolicyError::InvalidPolicySet);
         }
-        set.rules.sort_by(|a, b| b.priority.cmp(&a.priority));
+        set.rules.sort_by_key(|a| std::cmp::Reverse(a.priority));
         Ok(set)
     }
 

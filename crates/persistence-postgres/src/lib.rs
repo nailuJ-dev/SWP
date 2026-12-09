@@ -87,7 +87,7 @@ impl WorldRepository for PostgresWorldRepository {
                 sqlx::query("UPDATE world_entity_revisions SET system_to=$1 WHERE revision_id=$2 AND system_to IS NULL").bind(at).bind(id).execute(&mut *tx).await.map_err(|e|WorldError::Repository(e.to_string()))?;
             }
             for r in prefix.into_iter().chain(new) {
-                sqlx::query("INSERT INTO world_entity_revisions(revision_id,tenant_id,entity_id,entity_type,geom,attributes,epistemic_status,confidence,source_id,valid_from,valid_to,system_from,system_to) VALUES($1,$2,$3,$4,ST_SetSRID(ST_MakePoint($5,$6),4326),$7,$8,$9,$10,$11,$12,$13)").bind(r.revision_id).bind(&r.tenant_id.0).bind(r.entity_id.0).bind(&r.entity_type).bind(r.point.lon).bind(r.point.lat).bind(&r.attributes).bind(status_to_str(r.epistemic_status)).bind(r.confidence).bind(&r.source_id.0).bind(r.temporal.valid_from).bind(r.temporal.valid_to).bind(r.temporal.system_from).bind(r.temporal.system_to).execute(&mut *tx).await.map_err(|e|WorldError::Repository(e.to_string()))?;
+                sqlx::query("INSERT INTO world_entity_revisions(revision_id,tenant_id,entity_id,entity_type,geom,attributes,epistemic_status,confidence,source_id,valid_from,valid_to,system_from,system_to) VALUES($1,$2,$3,$4,ST_SetSRID(ST_MakePoint($5,$6),4326),$7,$8,$9,$10,$11,$12,$13,$14)").bind(r.revision_id).bind(&r.tenant_id.0).bind(r.entity_id.0).bind(&r.entity_type).bind(r.point.lon).bind(r.point.lat).bind(&r.attributes).bind(status_to_str(r.epistemic_status)).bind(r.confidence).bind(&r.source_id.0).bind(r.temporal.valid_from).bind(r.temporal.valid_to).bind(r.temporal.system_from).bind(r.temporal.system_to).execute(&mut *tx).await.map_err(|e|WorldError::Repository(e.to_string()))?;
             }
         }
         tx.commit()
