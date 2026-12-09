@@ -1,68 +1,3 @@
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use axum::http::{HeaderMap, HeaderValue, Method};
-    #[test]
-    fn tokens_are_bound_to_cell_and_role() {
-        let c = AuthConfig::new("cell-a", &"r".repeat(40), &"w".repeat(40)).unwrap();
-        let mut h = HeaderMap::new();
-        assert!(c
-            .authorize(&h, &Method::GET, "/api/v1/world/snapshot")
-            .is_err());
-        h.insert(
-            "authorization",
-            HeaderValue::from_str(&format!("Bearer {}", "r".repeat(40))).unwrap(),
-        );
-        assert_eq!(
-            c.authorize(&h, &Method::GET, "/api/v1/world/snapshot")
-                .unwrap(),
-            "operator"
-        );
-        h.insert("x-swp-tenant", HeaderValue::from_static("cell-b"));
-        assert!(c
-            .authorize(&h, &Method::GET, "/api/v1/world/snapshot")
-            .is_err());
-        h.remove("x-swp-tenant");
-        assert!(c
-            .authorize(&h, &Method::POST, "/api/v1/ingest/geojson")
-            .is_err());
-        h.insert(
-            "authorization",
-            HeaderValue::from_str(&format!("Bearer {}", "w".repeat(40))).unwrap(),
-        );
-        assert_eq!(
-            c.authorize(&h, &Method::POST, "/api/v1/ingest/geojson")
-                .unwrap(),
-            "ingestor"
-        );
-        assert!(c
-            .authorize(&h, &Method::GET, "/api/v1/world/snapshot")
-            .is_err());
-        assert!(c
-            .authorize(&h, &Method::POST, "/api/v1/models/infer")
-            .is_err());
-        h.insert(
-            "authorization",
-            HeaderValue::from_str(&format!("Bearer {}", "r".repeat(40))).unwrap(),
-        );
-        assert_eq!(
-            c.authorize(&h, &Method::POST, "/api/v1/models/infer")
-                .unwrap(),
-            "operator"
-        );
-        assert!(c
-            .authorize(&h, &Method::POST, "/api/v1/models/train")
-            .is_err());
-        assert_eq!(
-            c.authorize(&h, &Method::GET, "/api/v1/research/catalog")
-                .unwrap(),
-            "operator"
-        );
-        assert!(c
-            .authorize(&h, &Method::POST, "/api/v1/research/catalog")
-            .is_err());
-    }
-}
 use axum::{
     extract::{Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode},
@@ -206,4 +141,70 @@ pub async fn enforce(State(c): State<Arc<AuthConfig>>, mut req: Request, next: N
         .headers_mut()
         .insert("cache-control", HeaderValue::from_static("no-store"));
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::{HeaderMap, HeaderValue, Method};
+    #[test]
+    fn tokens_are_bound_to_cell_and_role() {
+        let c = AuthConfig::new("cell-a", &"r".repeat(40), &"w".repeat(40)).unwrap();
+        let mut h = HeaderMap::new();
+        assert!(c
+            .authorize(&h, &Method::GET, "/api/v1/world/snapshot")
+            .is_err());
+        h.insert(
+            "authorization",
+            HeaderValue::from_str(&format!("Bearer {}", "r".repeat(40))).unwrap(),
+        );
+        assert_eq!(
+            c.authorize(&h, &Method::GET, "/api/v1/world/snapshot")
+                .unwrap(),
+            "operator"
+        );
+        h.insert("x-swp-tenant", HeaderValue::from_static("cell-b"));
+        assert!(c
+            .authorize(&h, &Method::GET, "/api/v1/world/snapshot")
+            .is_err());
+        h.remove("x-swp-tenant");
+        assert!(c
+            .authorize(&h, &Method::POST, "/api/v1/ingest/geojson")
+            .is_err());
+        h.insert(
+            "authorization",
+            HeaderValue::from_str(&format!("Bearer {}", "w".repeat(40))).unwrap(),
+        );
+        assert_eq!(
+            c.authorize(&h, &Method::POST, "/api/v1/ingest/geojson")
+                .unwrap(),
+            "ingestor"
+        );
+        assert!(c
+            .authorize(&h, &Method::GET, "/api/v1/world/snapshot")
+            .is_err());
+        assert!(c
+            .authorize(&h, &Method::POST, "/api/v1/models/infer")
+            .is_err());
+        h.insert(
+            "authorization",
+            HeaderValue::from_str(&format!("Bearer {}", "r".repeat(40))).unwrap(),
+        );
+        assert_eq!(
+            c.authorize(&h, &Method::POST, "/api/v1/models/infer")
+                .unwrap(),
+            "operator"
+        );
+        assert!(c
+            .authorize(&h, &Method::POST, "/api/v1/models/train")
+            .is_err());
+        assert_eq!(
+            c.authorize(&h, &Method::GET, "/api/v1/research/catalog")
+                .unwrap(),
+            "operator"
+        );
+        assert!(c
+            .authorize(&h, &Method::POST, "/api/v1/research/catalog")
+            .is_err());
+    }
 }

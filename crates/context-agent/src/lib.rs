@@ -121,7 +121,10 @@ pub struct ContextRequest<'a> {
     pub top_k: usize,
 }
 
-pub async fn capture_entity_context<W: WorldRepository + ?Sized, K: KnowledgeRepository + ?Sized>(
+pub async fn capture_entity_context<
+    W: WorldRepository + ?Sized,
+    K: KnowledgeRepository + ?Sized,
+>(
     world: &W,
     knowledge: &K,
     request: ContextRequest<'_>,

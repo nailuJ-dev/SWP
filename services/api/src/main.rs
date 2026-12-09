@@ -20,8 +20,8 @@ use swp_assurance::{
 };
 use swp_confidence::{Calibrator, ConfidenceInput, EvidenceAwareCalibrator};
 use swp_context_agent::{
-    build_entity_context, capture_entity_context, render_context, ContextSnapshot,
-    ContextRequest, ContextSnapshotRepository, MemoryContextSnapshotRepository,
+    build_entity_context, capture_entity_context, render_context, ContextRequest, ContextSnapshot,
+    ContextSnapshotRepository, MemoryContextSnapshotRepository,
 };
 use swp_core_types::{EntityId, SourceId, TenantId};
 use swp_geodsl::Bbox;
@@ -41,6 +41,14 @@ use swp_retrieval::{rank, route_query, uuid_like::Key};
 use swp_voice::{intent_from_transcript, Transcript, DEFAULT_CONFIDENCE_THRESHOLD};
 use swp_world_state::{MemoryWorldRepository, WorldRepository};
 use uuid::Uuid;
+
+type StorageRepositories = (
+    Arc<dyn WorldRepository>,
+    Arc<dyn SourceRegistry>,
+    Arc<dyn KnowledgeRepository>,
+    Arc<dyn DecisionRepository>,
+    Arc<dyn ContextSnapshotRepository>,
+);
 
 #[derive(Clone)]
 struct AppState {
@@ -217,48 +225,43 @@ async fn main() {
         matches!(backend.as_str(), "postgres" | "memory"),
         "invalid storage backend"
     );
-    let (world, registry, knowledge, decisions, context_snapshots): (
-        Arc<dyn WorldRepository>,
-        Arc<dyn SourceRegistry>,
-        Arc<dyn KnowledgeRepository>,
-        Arc<dyn DecisionRepository>,
-        Arc<dyn ContextSnapshotRepository>,
-    ) = if backend == "postgres" {
-        let url = env::var("DATABASE_URL").expect("DATABASE_URL required");
-        let pool = PgPoolOptions::new()
-            .max_connections(10)
-            .connect(&url)
-            .await
-            .expect("postgres connect");
-        let pg_world = PostgresWorldRepository::new(pool.clone());
-        let pg_knowledge = PostgresKnowledgeRepository::new(pool.clone());
-        // Fail at startup rather than silently accepting a pre-v0.6 schema.
-        sqlx::query("SELECT sealed_bytes FROM decision_envelopes LIMIT 0")
-            .execute(&pool)
-            .await
-            .expect("apply migration 0005_replay_context.sql");
-        sqlx::query("SELECT sealed_bytes FROM context_snapshots LIMIT 0")
-            .execute(&pool)
-            .await
-            .expect("apply migration 0005_replay_context.sql");
-        let pg_decisions = PostgresDecisionRepository::new(pool.clone());
-        let pg_snapshots = PostgresContextSnapshotRepository::new(pool);
-        (
-            Arc::new(pg_world.clone()),
-            Arc::new(pg_world),
-            Arc::new(pg_knowledge),
-            Arc::new(pg_decisions),
-            Arc::new(pg_snapshots),
-        )
-    } else {
-        (
-            Arc::new(MemoryWorldRepository::default()),
-            Arc::new(MemorySourceRegistry::default()),
-            Arc::new(MemoryKnowledgeRepository::default()),
-            Arc::new(MemoryDecisionRepository::default()),
-            Arc::new(MemoryContextSnapshotRepository::default()),
-        )
-    };
+    let (world, registry, knowledge, decisions, context_snapshots): StorageRepositories =
+        if backend == "postgres" {
+            let url = env::var("DATABASE_URL").expect("DATABASE_URL required");
+            let pool = PgPoolOptions::new()
+                .max_connections(10)
+                .connect(&url)
+                .await
+                .expect("postgres connect");
+            let pg_world = PostgresWorldRepository::new(pool.clone());
+            let pg_knowledge = PostgresKnowledgeRepository::new(pool.clone());
+            // Fail at startup rather than silently accepting a pre-v0.6 schema.
+            sqlx::query("SELECT sealed_bytes FROM decision_envelopes LIMIT 0")
+                .execute(&pool)
+                .await
+                .expect("apply migration 0005_replay_context.sql");
+            sqlx::query("SELECT sealed_bytes FROM context_snapshots LIMIT 0")
+                .execute(&pool)
+                .await
+                .expect("apply migration 0005_replay_context.sql");
+            let pg_decisions = PostgresDecisionRepository::new(pool.clone());
+            let pg_snapshots = PostgresContextSnapshotRepository::new(pool);
+            (
+                Arc::new(pg_world.clone()),
+                Arc::new(pg_world),
+                Arc::new(pg_knowledge),
+                Arc::new(pg_decisions),
+                Arc::new(pg_snapshots),
+            )
+        } else {
+            (
+                Arc::new(MemoryWorldRepository::default()),
+                Arc::new(MemorySourceRegistry::default()),
+                Arc::new(MemoryKnowledgeRepository::default()),
+                Arc::new(MemoryDecisionRepository::default()),
+                Arc::new(MemoryContextSnapshotRepository::default()),
+            )
+        };
 
     let assurance_gate = if let Ok(path) = env::var("SWP_POLICY_FILE") {
         let raw = std::fs::read_to_string(&path)
