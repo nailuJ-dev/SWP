@@ -111,19 +111,29 @@ impl ContextCapture {
     }
 }
 
-pub async fn capture_entity_context<
-    W: WorldRepository + ?Sized,
-    K: KnowledgeRepository + ?Sized,
->(
+#[derive(Debug, Clone)]
+pub struct ContextRequest<'a> {
+    pub tenant: &'a TenantId,
+    pub entity: &'a EntityId,
+    pub valid_at: DateTime<Utc>,
+    pub known_at: DateTime<Utc>,
+    pub question: &'a str,
+    pub top_k: usize,
+}
+
+pub async fn capture_entity_context<W: WorldRepository + ?Sized, K: KnowledgeRepository + ?Sized>(
     world: &W,
     knowledge: &K,
-    tenant: &TenantId,
-    id: &EntityId,
-    valid_at: DateTime<Utc>,
-    known_at: DateTime<Utc>,
-    question: &str,
-    top_k: usize,
+    request: ContextRequest<'_>,
 ) -> Result<Option<ContextCapture>, String> {
+    let ContextRequest {
+        tenant,
+        entity: id,
+        valid_at,
+        known_at,
+        question,
+        top_k,
+    } = request;
     if question.len() > 512 || top_k > 25 {
         return Err("invalid context parameters".into());
     }
@@ -275,20 +285,13 @@ pub fn render_context(capture: &ContextCapture) -> Result<ContextBundle, String>
 pub async fn build_entity_context<W: WorldRepository + ?Sized, K: KnowledgeRepository + ?Sized>(
     world: &W,
     knowledge: &K,
-    tenant: &TenantId,
-    entity: &EntityId,
-    valid_at: DateTime<Utc>,
-    known_at: DateTime<Utc>,
-    question: &str,
-    top_k: usize,
+    request: ContextRequest<'_>,
 ) -> Result<Option<ContextBundle>, String> {
-    capture_entity_context(
-        world, knowledge, tenant, entity, valid_at, known_at, question, top_k,
-    )
-    .await?
-    .as_ref()
-    .map(render_context)
-    .transpose()
+    capture_entity_context(world, knowledge, request)
+        .await?
+        .as_ref()
+        .map(render_context)
+        .transpose()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

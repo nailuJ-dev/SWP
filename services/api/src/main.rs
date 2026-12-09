@@ -21,7 +21,7 @@ use swp_assurance::{
 use swp_confidence::{Calibrator, ConfidenceInput, EvidenceAwareCalibrator};
 use swp_context_agent::{
     build_entity_context, capture_entity_context, render_context, ContextSnapshot,
-    ContextSnapshotRepository, MemoryContextSnapshotRepository,
+    ContextRequest, ContextSnapshotRepository, MemoryContextSnapshotRepository,
 };
 use swp_core_types::{EntityId, SourceId, TenantId};
 use swp_geodsl::Bbox;
@@ -591,12 +591,14 @@ async fn context(
     let bundle = build_entity_context(
         &*state.world,
         &*state.knowledge,
-        &tenant_id,
-        &EntityId(id),
-        q.valid_at,
-        q.known_at,
-        q.q.as_deref().unwrap_or(""),
-        q.top_k.unwrap_or(6).min(25),
+        ContextRequest {
+            tenant: &tenant_id,
+            entity: &EntityId(id),
+            valid_at: q.valid_at,
+            known_at: q.known_at,
+            question: q.q.as_deref().unwrap_or(""),
+            top_k: q.top_k.unwrap_or(6).min(25),
+        },
     )
     .await
     .map_err(internal)?;
@@ -643,12 +645,14 @@ async fn capture_context(
         capture_entity_context(
             &*state.world,
             &*state.knowledge,
-            &tenant_id,
-            &EntityId(id),
-            q.valid_at,
-            q.known_at,
-            q.q.as_deref().unwrap_or(""),
-            q.top_k.unwrap_or(6),
+            ContextRequest {
+                tenant: &tenant_id,
+                entity: &EntityId(id),
+                valid_at: q.valid_at,
+                known_at: q.known_at,
+                question: q.q.as_deref().unwrap_or(""),
+                top_k: q.top_k.unwrap_or(6),
+            },
         ),
     )
     .await

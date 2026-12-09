@@ -2,6 +2,7 @@ use chrono::{Duration, TimeZone, Utc};
 use serde_json::json;
 use sqlx::PgPool;
 use swp_core_types::{BitemporalWindow, EntityId, EpistemicStatus, SourceId, TenantId};
+use swp_ingestion::{SourceRecord, SourceRegistry};
 use swp_persistence_postgres::PostgresWorldRepository;
 use swp_world_state::{Point, WorldEntityRevision, WorldRepository};
 use uuid::Uuid;
@@ -16,6 +17,15 @@ async fn revision_insert_preserves_both_clocks_and_tenant_scope() {
     let repo = PostgresWorldRepository::new(pool);
     let tenant = TenantId(format!("world-test-{}", Uuid::new_v4()));
     let entity = EntityId(Uuid::new_v4());
+    repo.put_source(SourceRecord {
+        id: SourceId("fixture".into()),
+        tenant_id: tenant.clone(),
+        name: "PostGIS fixture".into(),
+        kind: "sensor".into(),
+        classification: "internal".into(),
+    })
+    .await
+    .unwrap();
     let t = Utc.with_ymd_and_hms(2025, 1, 1, 0, 0, 0).unwrap();
     let observed = t + Duration::days(1);
     let known = t + Duration::days(2);
@@ -38,9 +48,7 @@ async fn revision_insert_preserves_both_clocks_and_tenant_scope() {
     };
     repo.upsert_entity_revision(first.clone()).await.unwrap();
     assert_eq!(
-        repo.entity_at(&tenant, &entity, t, observed)
-            .await
-            .unwrap(),
+        repo.entity_at(&tenant, &entity, t, observed).await.unwrap(),
         Some(first.clone())
     );
     let mut second = first.clone();

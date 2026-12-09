@@ -2,7 +2,7 @@ use chrono::{Duration, TimeZone, Utc};
 use serde_json::json;
 use swp_context_agent::{
     capture_entity_context, render_context, ContextSnapshot, ContextSnapshotRepository,
-    MemoryContextSnapshotRepository,
+    ContextRequest, MemoryContextSnapshotRepository,
 };
 use swp_core_types::{BitemporalWindow, EntityId, EpistemicStatus, SourceId, TenantId};
 use swp_knowledge::{
@@ -75,11 +75,21 @@ async fn historical_snapshot_excludes_late_documents_and_replays_without_reposit
         knowledge.link_evidence(link).await.unwrap();
     }
     let known = t + Duration::hours(2);
-    let capture =
-        capture_entity_context(&world, &knowledge, &tenant, &id, t, known, "pump filter", 5)
-            .await
-            .unwrap()
-            .unwrap();
+    let capture = capture_entity_context(
+        &world,
+        &knowledge,
+        ContextRequest {
+            tenant: &tenant,
+            entity: &id,
+            valid_at: t,
+            known_at: known,
+            question: "pump filter",
+            top_k: 5,
+        },
+    )
+    .await
+    .unwrap()
+    .unwrap();
     assert_eq!(capture.documents.len(), 1);
     assert_eq!(capture.evidence.len(), 1);
     assert_eq!(render_context(&capture).unwrap().citations.len(), 1);
