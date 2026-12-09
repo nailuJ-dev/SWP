@@ -1,96 +1,179 @@
-# Sovereign World Platform — v0.9.0-rc.1-pre.2
+# Sovereign World Platform (SWP)
 
-**P0 qualification delta (same pre-release version):** fresh local baseline verification and stricter catalogue startup rejection oracle. See [P0 evidence and remaining gates](docs/releases/p0-qualification-delta/REPORT.md). No RC or production authorization.
+**Probabilistic intelligence. Deterministic assurance.**
 
-**Qualification candidate only; not RC1 or production-qualified.** Adds semantic catalogue graph validation, complete genome consistency, fail-closed reporting for missing/unexpected CI conclusions, and a local qualification runner. See [actual verification](docs/releases/V0.9_PRE_RC1_PRE2_ACTUAL_VERIFICATION.md), [security delta](docs/security/AUDIT_V0.9_PRE_RC1_PRE2.md) and [GitHub qualification](docs/GITHUB_QUALIFICATION.md).
+Sovereign World Platform is a Rust-first, customer-controlled physical-world intelligence platform under development. It aims to turn heterogeneous geospatial observations, sensor measurements and documentary knowledge into a living, time-aware model of the physical environment, enabling operators to understand change, explore evidence, assess uncertainty and evaluate future scenarios.
 
-Run local diagnostic tests on Linux/macOS with Go, Node, Python and Bash installed: `python3 scripts/qualify_local.py --out /tmp/swp-qualification-new`. This runner never authorizes release. Use the actual GitHub workflow for Rust, PostGIS, React, Docker and dependency gates.
+SWP is designed for civil infrastructure resilience, maritime and ocean science, energy, industry and environmental monitoring. Its distinctive principle is to separate uncertain observations and predictions from deterministic evidence, authorization and reproducibility controls. It supports human decision-making; it does not autonomously control physical systems or weapons.
 
-# Sovereign World Platform — v0.9.0-rc.1-pre.1
+## Project status
 
-**Qualification candidate only; not RC1 or production-qualified.** Adds a fail-closed GitHub release gate, committed lockfile requirement, real-browser and API-image test harnesses, and browser validation corrections. Read [actual verification](docs/releases/V0.9_PRE_RC1_ACTUAL_VERIFICATION.md), [security delta](docs/security/AUDIT_V0.9_PRE_RC1.md) and [GitHub qualification](docs/GITHUB_QUALIFICATION.md). Local Go and parser tests passed; remote Rust, DB, browser and container gates are open. Lockfiles must be resolved and reviewed before the locked API Docker build will work.
+| Baseline | Status |
+| --- | --- |
+| RC1 technical qualification | Passed: six mandatory gates, 12/12 GitHub Actions jobs on [qualified commit](https://github.com/nailuJ-dev/SWP/commit/6e47868a2d00bb192d0bdecc1618ecf64b572d07) |
+| Main integration | [Passing main campaign](https://github.com/nailuJ-dev/SWP/actions/runs/48327686116) |
+| Source version | 0.9.0-rc.1-pre.2 retained at qualification |
+| RC2 | Transactional evidence catalogue and model lifecycle development |
+| Production authorization | Not granted |
 
-# Sovereign World Platform — v0.9.0-dev.6 Research Catalogue
+See the [original qualification run](https://github.com/nailuJ-dev/SWP/actions/runs/48312631849) for executed tests and the release-gate evidence. Technical qualification is not an operational certification, a scientific performance claim or an authorization to deploy on untrusted networks.
 
-**Development candidate, not production qualified.** Adds verified tenant-scoped research import, immutable pinned catalogue snapshots, research-only model and evidence graph projections, optional read-only Rust API bridge and React viewer. No production state changes. See [actual verification](docs/releases/V0.9_DEV6_ACTUAL_VERIFICATION.md), [catalogue architecture](docs/architecture/EVOLUTION_CATALOGUE.md), [security delta](docs/security/AUDIT_V0.9_DEV6.md) and [GitHub qualification](docs/GITHUB_QUALIFICATION.md). Run `SWP_CATALOG_E2E=1 bash tests/e2e/run_review.sh` and `node --test web/tests/*.test.mjs`. Rust, browser and container gates remain unqualified. Q3 remains public retrospective and globally unqualified.
+## The physical-world intelligence loop
 
+```text
+Observe -> Normalize -> Fuse -> Understand -> Remember
+    ^                                        |
+    |                                        v
+Measure outcomes <- Human decision <- Verify <- Predict / Simulate
+    |
+    +--> Isolated research -> Independent evaluation -> Human review
+                              (no automatic deployment)
+```
 
-## Inherited v0.9.0-dev.1 development candidate
+The loop describes the target architecture. The current platform implements selected ingestion, temporal state, retrieval, assurance, replay and bounded statistical research capabilities. Full multimodal fusion, causal simulation and controlled model deployment remain future work.
 
-The first executable research-only Evolution Fabric slice is available in `research/evolution-fabric`. It runs bounded grid/random/evolutionary search against real CO2 and NOAA SST data, with deterministic reports and replay. The actual candidate was rejected on independent holdout; no automatic deployment. See [architecture](docs/architecture/EVOLUTION_FABRIC.md), [verification](docs/releases/V0.9_DEV1_ACTUAL_VERIFICATION.md), [audit](docs/security/AUDIT_V0.9_DEV1.md) and [offline report](docs/releases/v0.9.0-dev.1/report.html). Rust/PostGIS/frontend remain unqualified.
+## Current capabilities
 
-## Inherited v0.8.0 development candidate
+| Capability | Implemented and exercised scope |
+| --- | --- |
+| Living World State | Bitemporal point entities, events and relations; memory and PostgreSQL/PostGIS repositories; historical queries distinguish valid time from knowledge time. |
+| Data ingestion | Authenticated source registration and bounded GeoJSON point ingestion; USGS earthquake and NASA EONET adapters with local fixtures, raw capture, receipts and retry. Live provider operation requires separate qualification. |
+| Knowledge & Evidence Graph | Deterministic text/Markdown ingestion, chunking, content hashes, graph edges, lexical/graph retrieval and entity-linked citations. Binary formats require approved extractors. |
+| Agentic Geo | Typed GeoDSL, bounded read/analyze tools, semantic validation, explicit capabilities, policy preflight and transcript-to-intent validation. No arbitrary shell, direct agent DB access, or active speech recognition integration. |
+| Assurance Fabric | Versioned policy, deterministic verification, evidence/tool records, immutable DecisionEnvelope, audit-safe ReasoningRecord and conservative abstention. Scores are not empirically calibrated. |
+| Time Machine | R2 capture of supported GeoDSL repository reads; offline deterministic replay, result comparison and historical documentary context snapshots. No whole-world atomic snapshot or R3/R4 claim. |
+| Model Fabric | Optional local Go CPU worker: MAD anomaly candidates, NDVI summaries, SAR power summaries, scalar fusion and scalar forecasting; bounded input, capture, replay and later observed-value evaluation. |
+| Evolution Fabric | Bounded candidate search, grid/random/evolutionary methods, behavioral archives, logical islands, evaluation budgets, lineage, negative-result retention and deterministic replay. |
+| Research governance | Separate custodian, grader and reviewer keys; signed Ed25519 evidence, externally pinned ledger and policy, local one-shot slots and independent human review. |
+| Research catalogue | Operator-verified immutable local snapshots, research-only model/evidence projections, exact-byte pinned read-only API and browser viewer. No executable model activation. |
+| Operator interface | React panels for world queries, context, assurance, replay, model experiments and research catalogue. Real-browser tests pass; full interactive GIS/3D is future work. |
 
-The preceding v0.5 status is historical. See [audit](docs/security/AUDIT_V0.5.1.md), [external feeds](docs/data/PUBLIC_FEEDS.md), [verification status](docs/releases/V0.5.1_VERIFICATION.md). Do not expose this development build to untrusted networks. It is not a certified or fully verified product.
+### Why time and evidence matter
 
-Run local dev with explicit credentials (use a secret manager in real deployments):
+SWP distinguishes **when a condition was true** (valid time) from **when it became known** (knowledge/system time). A later observation must not silently rewrite what an operator could have known at an earlier date. Supported decisions retain the inputs actually returned by repositories, the typed tool plan and the output, so that replay can compare results without re-querying live repositories.
 
-```sh
+A digest establishes integrity relative to a trusted reference; it does not establish truth. A signature authenticates possession of a trusted role key; it does not establish scientific correctness. The system records evidence and verifier outputs, not private reasoning traces.
+
+### Research and adaptive models
+
+Evolution Fabric is an isolated research environment, not a self-deploying agent. It proposes bounded candidate configurations, freezes selection before grading, evaluates chronological holdouts and records rejection as well as success. The existing public CO2, sea-surface temperature and solar-activity experiments are retrospective; evolutionary search has not established superiority over simpler baselines. No current model is promoted on that basis.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    S[Approved public feeds / customer sensor gateways] --> I[Ingestion and provenance]
+    I --> W[Bitemporal World State / PostGIS]
+    D[Approved documents] --> K[Knowledge and Evidence Graph]
+    W --> G[Typed GeoDSL and bounded agents]
+    K --> G
+    G --> A[Policy, verification and assurance]
+    A --> T[Decision envelopes and Time Machine]
+    M[Local environmental models] --> A
+    R[Isolated Evolution Fabric] --> H[Independent grading and human review]
+    H --> C[Pinned research catalogue]
+    C --> U[Operator interface / API]
+    A --> U
+    T --> U
+    H -. future controlled admission .-> F[Operational Model Registry]
+```
+
+| Layer | Stack |
+| --- | --- |
+| Production core and API | Rust, Tokio, Axum, SQLx |
+| Data plane | PostgreSQL, PostGIS, exact sealed bytes and JSONB projections |
+| Workers and research | Go; Python for validation and research tooling |
+| Operator application | React, JSX, Vite |
+| Packaging | Docker / Compose for local development; orchestrated sovereign deployments planned |
+| Verification | Rust tests, Python contracts, Go race/vet, Playwright, real HTTP/PostGIS and Docker E2E, RustSec/npm audits |
+
+## Planned domain packs
+
+Domain packs are proposed civil applications of the shared architecture. None of the following dedicated packs is presently claimed operational. Each requires source authorization, domain-specific physics, data quality controls, independent validation and operator acceptance.
+
+| Domain | Planned inputs and methods | Intended civil applications |
+| --- | --- | --- |
+| Maritime and coastal | Meteorological and oceanographic observations, tide/current/wave products, port infrastructure data, coastal GIS | Port resilience, navigation-environment awareness, coastal flooding and marine pollution assessment |
+| Subsea and ocean science | Bathymetry, sound-speed profiles, temperature/salinity/depth, ocean currents, approved environmental acoustic measurements | Habitat monitoring, underwater environmental characterization, subsea cable and pipeline condition monitoring, survey planning for civil infrastructure |
+| Hydrology and water | Gauge data, precipitation, catchment and water-network GIS, water quality | Flood and drought assessment, reservoir and watershed monitoring, infrastructure resilience |
+| Energy and utilities | Asset GIS, SCADA and authorized telemetry, weather, demand and generation series | Asset health, renewable variability, outage impact and maintenance prioritization |
+| Atmosphere and climate | Weather stations, reanalysis, atmospheric composition, climate series | Environmental anomalies, heat and air-quality exposure, climate-risk scenarios |
+| Earth observation and land | Multispectral/thermal/radar imagery, terrain, land-cover products | Vegetation stress, wildfire/environmental change, land-use and infrastructure exposure |
+| Industrial and urban systems | Asset inventories, maintenance records, IoT and environmental sensors | Facility context, evidence-linked maintenance, industrial and urban resilience |
+| Civil telecommunications | Authorized network telemetry, coverage maps, weather and infrastructure data | Service continuity, environmental exposure and infrastructure health |
+
+The marine/subsea roadmap includes 3D environmental fields, uncertainty-aware interpolation and physical model validation. It excludes military targeting, vessel or submarine identification/tracking, tactical acoustic exploitation and autonomous sensor or weapons tasking.
+
+## Future capabilities and release roadmap
+
+| Milestone | Target outcome |
+| --- | --- |
+| v0.9 RC2 | Persistent tenant-scoped evidence catalogue, transactional head compare-and-swap, idempotency, governed research-model records, revocation and auditable lineage; no automatic activation. |
+| v0.9 final | Independent scientific qualification on preregistered holdouts, uncertainty calibration, evidence-linked model evaluation and complete operator workflows. |
+| v0.10 Sovereign Scale | OIDC/SSO, granular authorization, RLS, workload identity, secrets/key management, egress enforcement, backup/restore, observability, load testing, deployment automation and high availability. |
+| v1.0 | Production-ready civil domain packs, connector SDK, documented APIs, customer installation/onboarding, operational support and independent security/acceptance evidence. |
+
+Cross-cutting backlog: geospatial raster and vector adapters (STAC/COG, OGC), time-series streaming, local speech adapters, full 2D/3D GIS, safe model-artifact loading, spatiotemporal forecasting, data assimilation, physical simulation and resource-aware research. Candidate public sources include Copernicus/Sentinel, NOAA, NASA, Hub'Eau and IGN; availability, licenses and integration must be verified before use. See the [source catalogue](docs/data/PUBLIC_FEEDS.md) and [roadmap](docs/product/ROADMAP_TO_V1.md).
+
+## Quick start (local development only)
+
+Requirements: Rust 1.94 or later compatible toolchain, Node.js 22.12+, Go 1.24, Python 3.12, Docker Compose and OpenSSL. Use the committed dependency locks.
+
+```bash
 export SWP_CELL_TENANT=demo
 export SWP_READ_TOKEN="$(openssl rand -hex 32)"
 export SWP_INGEST_TOKEN="$(openssl rand -hex 32)"
 export SWP_DB_PASSWORD="$(openssl rand -hex 24)"
 docker compose -f deploy/docker-compose.yml up --build
-# from web/ run npm install, then npm run dev; browser operator token is the read token.
 ```
 
-Compose initializes migrations only for a fresh volume. Existing installations must back up, inspect data consistency, and apply pending migrations through `0005_replay_context.sql` in order via a privileged migration role with `psql -v ON_ERROR_STOP=1 --single-transaction`. Do not delete the database. The sample Compose uses an owner database role for local development only. Operator and ingestion credentials are distinct and scoped to one cell. TLS and restricted database role required outside loopback. `SWP_STORAGE_BACKEND` must be explicitly memory or postgres; memory is development only. No high-risk actions are enabled. Legacy records remain unchanged; new supported geo executions capture R2 read boundaries. Displayed scores are not empirical confidence calibration. Results are unverified observations.
+In a second terminal:
 
-
-## Optional local models (v0.7)
-
-The Go worker implements four civil environmental statistical algorithms, strict request validation, local capture and same-binary replay. It is not a neural foundation model suite. It is disabled at the API unless explicitly enabled. To run both processes on the same host/network namespace (not the unmodified Compose example):
-
-```sh
-export SWP_CELL_TENANT=demo
-export SWP_READ_TOKEN="$(openssl rand -hex 32)"
-export SWP_INGEST_TOKEN="$(openssl rand -hex 32)"
-export SWP_MODEL_TOKEN="$(openssl rand -hex 32)"
-export SWP_MODEL_ARCHIVE="$(pwd)/private-model-captures"
-export SWP_MODELS_ENABLED=true
-export SWP_STORAGE_BACKEND=memory # development only
-(cd services/environment-models && go build -o /tmp/swp-model-worker .)
-/tmp/swp-model-worker &
-cargo run -p swp-api
+```bash
+cd web
+npm ci
+npm run dev
 ```
 
-In another terminal with the same environment, call `GET /api/v1/models/registry` with the operator bearer token, or use the UI. Run `bash tests/e2e/run_model_worker.sh` with port 8091 free for the standalone executable tests. See [Model Fabric](docs/architecture/MODEL_FABRIC.md) and [verification](docs/releases/V0.7_ACTUAL_VERIFICATION.md). No model migration or external downloads are required for Go worker. Rust API requires its usual dependencies.
+Open the loopback Vite URL and use the read token as operator credential. Do not expose this development deployment to untrusted networks. Compose initializes migrations only on an empty database volume; back up existing installations and apply pending migrations in order with a privileged migration role. Never delete existing data merely to upgrade.
 
-## Replay / Time Machine
+For optional models, offline connectors, historical replay and research import, consult the [development runbook](docs/DEVELOPMENT_BASELINE.md). Use private directories and independent pins for real evidence; never commit customer data or credentials.
 
-See [architecture and API](docs/architecture/REPLAY_TIME_MACHINE.md), [ADR](docs/adr/ADR-0006-REPLAY-CAPTURE.md), and [actual verification](docs/releases/V0.6_ACTUAL_VERIFICATION.md). New decisions capture exact world reads. Use `POST /api/v1/decisions/{id}/replay` and `/compare`. Capture a selected entity's documentary context using `POST /api/v1/time-machine/entities/{id}/capture`; replay the resulting snapshot by ID. The UI includes separate replay and context capture panels. Full map rendering is not implemented.
+## Verification
 
-Existing v0.5.1 database upgrade (backup first, privileged migration role):
-
-```sh
-psql -v ON_ERROR_STOP=1 --single-transaction "$DATABASE_URL" -f deploy/migrations/0005_replay_context.sql
+```bash
+cargo test --workspace --locked
+cargo fmt --all -- --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+python3 -m unittest discover -s tests/contracts -v
+python3 scripts/verify.py
+(cd web && npm ci && npm run build && node --test tests/*.test.mjs)
 ```
 
-Fresh local Compose installs all migrations. Do not run migration 0005 twice. No old decisions are rewritten.
+PostGIS tests require a disposable migrated database and DATABASE_URL. Full qualification includes actual browser, API image, dependency audits and research isolation jobs: [GitHub qualification runbook](docs/GITHUB_QUALIFICATION.md). Local diagnostics do not substitute for the six same-commit gates.
 
-### Connector archive
+## Security and governance
 
-```sh
-cd connectors/publicfeeds
-go test -race -v ./...
-go build -o swp-feeds .
-# fixture only, no public network
-./swp-feeds -feed usgs -file fixtures/usgs.json -api http://127.0.0.1:8080 -cell "$SWP_CELL_TENANT" -archive-dir /path/to/private/archive
-# live pull explicitly enabled, private archive mandatory
-./swp-feeds -feed usgs -allow-public-pull -api http://127.0.0.1:8080 -cell "$SWP_CELL_TENANT" -archive-dir /path/to/private/archive
-```
+- Customer-controlled data plane; external data acquisition is opt-in. Network egress enforcement is a deployment responsibility.
+- One trust cell per customer/classification domain until full identity and RLS are qualified.
+- Separate operator, ingestion and model credentials; research workloads do not receive production credentials.
+- Immutable evidence and current authorization before replay; no automatic model promotion or autonomous physical actuation.
+- Known limitations include local trust anchors, no production IAM/RLS/HA qualification, no empirical confidence calibration, and a remaining RustSec maintenance advisory for chrono.
 
-Set `SWP_INGEST_TOKEN` using the cell's secret manager. Archive directory must be private (0700), local and under a trusted parent; the worker creates it if the parent exists. Do not reuse checkpoints for a reset or different database instance: configure a fresh archive root. The receipts are at-least-once acknowledgements, not distributed transactions. Retry uses identical raw content (or `-file` pointing at archived `response.json`), skips acknowledged batches, and may retry a committed batch if the process crashed before receipt write. The API handles same-latest observation retries; out-of-order data may be rejected. Inspect a stale lock and verify no writer is running before removing it manually. Store archive on customer-encrypted volume with quota. No credentials in archive. See data catalogue and verification report.
+Read [SECURITY.md](SECURITY.md) before deployment. Report vulnerabilities privately.
 
-## v0.7.1 hardening
-See `docs/releases/V0.7.1_VERIFICATION.md`. Captures are bound to the exact executable: retain the previous binary and archive for historical replay; use a new archive for the new engine. Local filesystem with advisory locking required.
+## Further documentation
 
-## v0.8 environmental forecasting (experimental)
+- [Product baseline](docs/product/PRD.md)
+- [Agentic Geo](docs/architecture/AGENTIC_GEO.md)
+- [Assurance Fabric](docs/architecture/ASSURANCE_FABRIC.md)
+- [Replay & Time Machine](docs/architecture/REPLAY_TIME_MACHINE.md)
+- [Model Fabric](docs/architecture/MODEL_FABRIC.md)
+- [Environmental forecasting](docs/architecture/ENVIRONMENTAL_WORLD_MODELS.md)
+- [Evolution Fabric](docs/architecture/EVOLUTION_FABRIC.md)
+- [Research catalogue](docs/architecture/EVOLUTION_CATALOGUE.md)
+- [Canonical engineering constraints](AGENTS.md)
 
-See [architecture and API](docs/architecture/ENVIRONMENTAL_WORLD_MODELS.md) and [verification](docs/releases/V0.8_ACTUAL_VERIFICATION.md). Load the synthetic forecast example in the UI or use the existing `/api/v1/models/infer` route. The optional forecast model is statistical, not neural. An observation can be submitted via `/api/v1/models/captures/{id}/evaluate`; the resulting capture is replayable. Use a fresh private archive per engine version; retain the old executable for earlier captures. No changes to the database schema are required by the worker. Do not treat empirical intervals as calibrated probabilities. The benchmark did not beat persistence on held-out targets, so there is no promotion claim.
+## License
 
-## v0.9.0-dev.2 — Scientific qualification
-
-Run `bash tests/e2e/run_qualification.sh` (Go 1.23+, Python 3, Linux tools). It exercises separate preparation, selection, frozen qualification, replay and negative cases. `bash tests/e2e/run_qualification_docker.sh` is the actual container boundary test (Docker required). See [architecture](docs/architecture/EVOLUTION_QUALIFICATION.md), [actual verification](docs/releases/V0.9_DEV2_ACTUAL_VERIFICATION.md), and [next tranche](docs/releases/V0.9_DEV3_NEXT_SLICE.md). Research results are retrospective only. The new selector receives a prefix, the grader receives the full datasets and custodian-pinned commitment. Neither can promote production models. The bundled Linux binary is ignored by Git; the archive integrity manifest is for the distributed ZIP, not the post-commit checkout.
-
-For GitHub import and required checks, see [qualification runbook](docs/GITHUB_QUALIFICATION.md). View the [scientific benchmark report](docs/releases/v0.9.0-dev.2/report.html) offline.
+The workspace declares a proprietary license. Public repository visibility does not grant open-source redistribution or commercial-use rights. Third-party components and data retain their respective licenses.
