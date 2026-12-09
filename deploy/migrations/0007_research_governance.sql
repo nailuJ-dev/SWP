@@ -65,6 +65,10 @@ BEGIN
        OR jsonb_array_length(doc->'Models') NOT BETWEEN 1 AND 64
        OR (SELECT count(DISTINCT value->>'FrozenSHA') FROM jsonb_array_elements(doc->'Models')) <> jsonb_array_length(doc->'Models')
     THEN RAISE EXCEPTION 'catalogue registry lineage mismatch'; END IF;
+    IF EXISTS (
+        SELECT 1 FROM public.research_model_reviews prior WHERE prior.tenant_id=cell
+        AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(doc->'Reviews') v WHERE v=prior.review)
+    ) THEN RAISE EXCEPTION 'catalogue historical review missing or rewritten'; END IF;
     FOR m IN SELECT value FROM jsonb_array_elements(doc->'Models') LOOP
         IF m->>'State' IS DISTINCT FROM 'research_only'
            OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(doc->'Reviews') v WHERE v->>'FrozenSHA'=m->>'FrozenSHA' AND v->'Candidate'=m->'Candidate')
@@ -104,8 +108,8 @@ BEGIN
     FOR s IN SELECT tenant_id,sha256,generation,sealed_bytes FROM research_catalogue_snapshots ORDER BY tenant_id,generation LOOP
         PERFORM swp_catalogue_project_snapshot(s.tenant_id,s.sha256,s.generation,s.sealed_bytes);
     END LOOP;
-    IF EXISTS (SELECT 1 FROM research_catalogue_snapshots s
-        LEFT JOIN research_catalogue_heads h USING (tenant_id) WHERE h.generation IS NULL OR h.generation < s.generation)
+    IF EXISTS (SELECT 1 FROM research_catalogue_snapshots snapshot
+        LEFT JOIN research_catalogue_heads h USING (tenant_id) WHERE h.generation IS NULL OR h.generation < snapshot.generation)
     THEN RAISE EXCEPTION 'orphan catalogue snapshots must be repaired before upgrade'; END IF;
 END $$;
 CREATE FUNCTION swp_catalogue_project_insert() RETURNS trigger

@@ -292,7 +292,10 @@ async fn main() {
             "/api/v1/research/catalog",
             get(research_catalog::get_catalogue),
         )
-        .route("/api/v1/research/registry", get(research_catalog::get_registry))
+        .route(
+            "/api/v1/research/registry",
+            get(research_catalog::get_registry),
+        )
         .route("/api/v1/models/infer", post(models::infer))
         .route("/api/v1/models/captures/{id}/replay", post(models::replay))
         .route(

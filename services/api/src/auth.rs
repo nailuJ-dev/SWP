@@ -109,7 +109,9 @@ impl AuthConfig {
             || (*method == Method::GET
                 && matches!(
                     path,
-                    "/api/v1/models/registry" | "/api/v1/research/catalog" | "/api/v1/research/registry"
+                    "/api/v1/models/registry"
+                        | "/api/v1/research/catalog"
+                        | "/api/v1/research/registry"
                 ))
             || (*method == Method::POST
                 && (path == "/api/v1/models/infer"

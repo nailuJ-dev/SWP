@@ -362,25 +362,35 @@ fn registry_matches(snapshot: &Snapshot, registry: &Value) -> bool {
         return false;
     }
     snapshot.document.models.iter().all(|model| {
-        models.iter().filter(|row| {
-            row["frozen_sha"] == model["FrozenSHA"]
-                && row["candidate"] == model["Candidate"]
-                && row["state"] == "research_only"
-        }).count() == 1
+        models
+            .iter()
+            .filter(|row| {
+                row["frozen_sha"] == model["FrozenSHA"]
+                    && row["candidate"] == model["Candidate"]
+                    && row["state"] == "research_only"
+            })
+            .count()
+            == 1
     }) && snapshot.document.reviews.iter().all(|review| {
-        reviews.iter().filter(|row| {
-            [
-                ("policy_sha", "PolicySHA"),
-                ("sequence", "Sequence"),
-                ("run_id", "RunID"),
-                ("frozen_sha", "FrozenSHA"),
-                ("reviewer", "Reviewer"),
-                ("grade_sha", "GradeSHA"),
-                ("ledger_head", "Head"),
-                ("decision", "Decision"),
-            ].iter().all(|(stored, source)| row[*stored] == review[*source])
-                && row["authorization_revoked"].is_boolean()
-        }).count() == 1
+        reviews
+            .iter()
+            .filter(|row| {
+                [
+                    ("policy_sha", "PolicySHA"),
+                    ("sequence", "Sequence"),
+                    ("run_id", "RunID"),
+                    ("frozen_sha", "FrozenSHA"),
+                    ("reviewer", "Reviewer"),
+                    ("grade_sha", "GradeSHA"),
+                    ("ledger_head", "Head"),
+                    ("decision", "Decision"),
+                ]
+                .iter()
+                .all(|(stored, source)| row[*stored] == review[*source])
+                    && row["authorization_revoked"].is_boolean()
+            })
+            .count()
+            == 1
     })
 }
 

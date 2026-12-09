@@ -158,15 +158,20 @@ pub async fn get_catalogue(
             std::time::Duration::from_secs(5),
             catalogue_store::read_head(pool, &c.scope, pin),
         )
-            .await
-            .map_err(|_| (StatusCode::SERVICE_UNAVAILABLE, String::from("catalogue timed out")))?
-            .map_err(|_| {
-                (
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "catalogue head unavailable or stale".into(),
-                )
-            })?
-            .into_bytes()
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                String::from("catalogue timed out"),
+            )
+        })?
+        .map_err(|_| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "catalogue head unavailable or stale".into(),
+            )
+        })?
+        .into_bytes()
     } else {
         c.bytes.as_ref().clone()
     };
@@ -204,8 +209,18 @@ pub async fn get_registry(
         catalogue_store::read_registry(pool, &c.scope, pin),
     )
     .await
-    .map_err(|_| (StatusCode::SERVICE_UNAVAILABLE, String::from("registry timed out")))?
-    .map_err(|_| (StatusCode::SERVICE_UNAVAILABLE, String::from("registry unavailable or stale")))?;
+    .map_err(|_| {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            String::from("registry timed out"),
+        )
+    })?
+    .map_err(|_| {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            String::from("registry unavailable or stale"),
+        )
+    })?;
     Ok(axum::Json(registry))
 }
 
