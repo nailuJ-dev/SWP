@@ -106,11 +106,12 @@ impl ResearchCatalogue {
                     .connect(&url)
                     .await
                     .map_err(|_| "catalogue reader database connection failed")?;
-                let allowed: bool = sqlx::query_scalar("SELECT public.swp_catalogue_identity($1,'reader')")
-                    .bind(scope)
-                    .fetch_one(&pool)
-                    .await
-                    .map_err(|_| "catalogue reader identity denied")?;
+                let allowed: bool =
+                    sqlx::query_scalar("SELECT public.swp_catalogue_identity($1,'reader')")
+                        .bind(scope)
+                        .fetch_one(&pool)
+                        .await
+                        .map_err(|_| "catalogue reader identity denied")?;
                 if !allowed {
                     return Err("catalogue reader identity denied");
                 }

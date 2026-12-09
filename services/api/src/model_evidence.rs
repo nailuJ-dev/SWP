@@ -25,11 +25,17 @@ pub struct EvidenceStore {
 
 fn hex(value: &str, len: usize) -> bool {
     value.len() == len
-        && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 impl EvidenceStore {
-    pub async fn from_env(scope: &str, postgres: bool, models: bool) -> Result<Option<Self>, &'static str> {
+    pub async fn from_env(
+        scope: &str,
+        postgres: bool,
+        models: bool,
+    ) -> Result<Option<Self>, &'static str> {
         match (env::var("SWP_MODEL_EVIDENCE_DB_URL"), env::var("SWP_MODEL_EVIDENCE_ENGINE_SHA256")) {
             (Err(env::VarError::NotPresent), Err(env::VarError::NotPresent)) => Ok(None),
             (Ok(url), Ok(engine)) if postgres && models && hex(&engine, 64) => {
@@ -64,7 +70,12 @@ pub struct LinkRequest {
     capture_sha256: String,
 }
 
-fn checked_receipt<'a>(response: &'a Value, id: &str, pin: &str, engine: &str) -> Result<(&'a Value, &'static str), ApiError> {
+fn checked_receipt<'a>(
+    response: &'a Value,
+    id: &str,
+    pin: &str,
+    engine: &str,
+) -> Result<(&'a Value, &'static str), ApiError> {
     let bad = (StatusCode::CONFLICT, "model receipt replay or pin mismatch");
     let r = &response["receipt"];
     if response["match"] != true
@@ -80,26 +91,50 @@ fn checked_receipt<'a>(response: &'a Value, id: &str, pin: &str, engine: &str) -
         return Err(bad);
     }
     let kind = match r["output"]["model"].as_str() {
-        Some("environment.scalar-forecast.v1") if r["output"]["confidence"] == "empirical_interval_uncalibrated" => "predicted",
-        Some("environment.forecast-evaluation.v1") if r["output"]["confidence"] == "uncalibrated" => "evaluation",
-        Some("environment.series-mad.v1" | "environment.ndvi-summary.v1" | "environment.sar-power-summary.v1" | "environment.scalar-fusion.v1")
-            if r["output"]["confidence"] == "uncalibrated" => "estimated",
+        Some("environment.scalar-forecast.v1")
+            if r["output"]["confidence"] == "empirical_interval_uncalibrated" =>
+        {
+            "predicted"
+        }
+        Some("environment.forecast-evaluation.v1")
+            if r["output"]["confidence"] == "uncalibrated" =>
+        {
+            "evaluation"
+        }
+        Some(
+            "environment.series-mad.v1"
+            | "environment.ndvi-summary.v1"
+            | "environment.sar-power-summary.v1"
+            | "environment.scalar-fusion.v1",
+        ) if r["output"]["confidence"] == "uncalibrated" => "estimated",
         _ => return Err(bad),
     };
     Ok((r, kind))
 }
 
 fn store(s: &AppState) -> Result<&EvidenceStore, ApiError> {
-    s.model_evidence.as_ref().ok_or((StatusCode::NOT_FOUND, "model evidence disabled"))
+    s.model_evidence
+        .as_ref()
+        .ok_or((StatusCode::NOT_FOUND, "model evidence disabled"))
 }
 
 fn db_error(error: sqlx::Error) -> ApiError {
     match error.as_database_error().map(|db| db.message()) {
         Some("model evidence conflict") => (StatusCode::CONFLICT, "model evidence conflict"),
-        Some("model evidence revision unavailable") => (StatusCode::NOT_FOUND, "model evidence revision unavailable"),
-        Some("model evidence future context") => (StatusCode::BAD_REQUEST, "model evidence future context"),
-        Some("model evidence quota exhausted") => (StatusCode::INSUFFICIENT_STORAGE, "model evidence quota exhausted"),
-        _ => (StatusCode::SERVICE_UNAVAILABLE, "model evidence store unavailable"),
+        Some("model evidence revision unavailable") => {
+            (StatusCode::NOT_FOUND, "model evidence revision unavailable")
+        }
+        Some("model evidence future context") => {
+            (StatusCode::BAD_REQUEST, "model evidence future context")
+        }
+        Some("model evidence quota exhausted") => (
+            StatusCode::INSUFFICIENT_STORAGE,
+            "model evidence quota exhausted",
+        ),
+        _ => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "model evidence store unavailable",
+        ),
     }
 }
 
@@ -111,16 +146,23 @@ pub async fn link(
 ) -> Result<Json<Value>, ApiError> {
     let tenant = tenant(&h).map_err(|_| (StatusCode::FORBIDDEN, "access denied"))?;
     let db = store(&s)?;
-    if !hex(&id, 32) || !hex(&req.capture_sha256, 64)
-        || req.valid_at > Utc::now() || req.known_at > Utc::now()
+    if !hex(&id, 32)
+        || !hex(&req.capture_sha256, 64)
+        || req.valid_at > Utc::now()
+        || req.known_at > Utc::now()
     {
         return Err((StatusCode::BAD_REQUEST, "invalid model evidence request"));
     }
     let Json(response) = models::gateway(&s)?
-        .call(&h, &format!("/replay/{id}"), Some(Bytes::from_static(b"{}")))
+        .call(
+            &h,
+            &format!("/replay/{id}"),
+            Some(Bytes::from_static(b"{}")),
+        )
         .await?;
     let (receipt, epistemic) = checked_receipt(&response, &id, &req.capture_sha256, &db.engine)?;
-    let raw = serde_json::to_vec(receipt).map_err(|_| (StatusCode::BAD_GATEWAY, "invalid model receipt"))?;
+    let raw = serde_json::to_vec(receipt)
+        .map_err(|_| (StatusCode::BAD_GATEWAY, "invalid model receipt"))?;
     if raw.len() > 128 * 1024 {
         return Err((StatusCode::BAD_GATEWAY, "model receipt too large"));
     }
@@ -140,7 +182,12 @@ pub async fn link(
             .fetch_one(&db.pool),
     )
     .await
-    .map_err(|_| (StatusCode::SERVICE_UNAVAILABLE, "model evidence write timed out"))?
+    .map_err(|_| {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "model evidence write timed out",
+        )
+    })?
     .map_err(db_error)?;
     Ok(Json(json!({
         "linked": true, "inserted": inserted, "entity_id":req.entity_id,
@@ -191,9 +238,21 @@ pub async fn list(
         let capture_sha: String = row.try_get("capture_sha").map_err(db_error)?;
         let engine: String = row.try_get("engine_sha").map_err(db_error)?;
         let epistemic: String = row.try_get("epistemic_status").map_err(db_error)?;
-        let receipt: Value = serde_json::from_slice(&raw).map_err(|_| (StatusCode::SERVICE_UNAVAILABLE, "invalid stored model receipt"))?;
-        if format!("{:x}", Sha256::digest(&raw)) != digest || receipt["id"] != id || receipt["sha256"] != capture_sha || receipt["engine_sha256"] != engine {
-            return Err((StatusCode::SERVICE_UNAVAILABLE, "model evidence integrity mismatch"));
+        let receipt: Value = serde_json::from_slice(&raw).map_err(|_| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "invalid stored model receipt",
+            )
+        })?;
+        if format!("{:x}", Sha256::digest(&raw)) != digest
+            || receipt["id"] != id
+            || receipt["sha256"] != capture_sha
+            || receipt["engine_sha256"] != engine
+        {
+            return Err((
+                StatusCode::SERVICE_UNAVAILABLE,
+                "model evidence integrity mismatch",
+            ));
         }
         next = Some(id.clone());
         links.push(json!({
@@ -206,8 +265,10 @@ pub async fn list(
             "association":"operator_declared","source_claims_verified":false,"receipt":receipt
         }));
     }
-    Ok(Json(json!({"entity_id":entity,"known_at":query.known_at,"links":links,
-        "next_after":if more { next } else { None },"production_activation_authorized":false})))
+    Ok(Json(
+        json!({"entity_id":entity,"known_at":query.known_at,"links":links,
+        "next_after":if more { next } else { None },"production_activation_authorized":false}),
+    ))
 }
 
 #[cfg(test)]
@@ -221,12 +282,15 @@ mod tests {
         let mut r = json!({"match":true,"receipt":{"id":id,"sha256":pin,"engine_sha256":engine,
             "reproducibility":"same_binary_offline_reexecution","output":{"model":"environment.scalar-forecast.v1",
             "confidence":"empirical_interval_uncalibrated","metrics":{"point":10}}}});
-        assert_eq!(checked_receipt(&r,&id,&pin,&engine).unwrap().1,"predicted");
-        assert!(checked_receipt(&r,&id,&pin,&"d".repeat(64)).is_err());
+        assert_eq!(
+            checked_receipt(&r, &id, &pin, &engine).unwrap().1,
+            "predicted"
+        );
+        assert!(checked_receipt(&r, &id, &pin, &"d".repeat(64)).is_err());
         r["match"] = json!(false);
-        assert!(checked_receipt(&r,&id,&pin,&engine).is_err());
+        assert!(checked_receipt(&r, &id, &pin, &engine).is_err());
         r["match"] = json!(true);
         r["receipt"]["output"]["model"] = json!("unknown");
-        assert!(checked_receipt(&r,&id,&pin,&engine).is_err());
+        assert!(checked_receipt(&r, &id, &pin, &engine).is_err());
     }
 }

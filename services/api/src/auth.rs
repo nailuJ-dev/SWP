@@ -116,7 +116,9 @@ impl AuthConfig {
             || (*method == Method::POST
                 && (path == "/api/v1/models/infer"
                     || (path.starts_with("/api/v1/models/captures/")
-                        && (path.ends_with("/replay") || path.ends_with("/evaluate") || path.ends_with("/evidence")))));
+                        && (path.ends_with("/replay")
+                            || path.ends_with("/evaluate")
+                            || path.ends_with("/evidence")))));
         if is_write && ingest {
             Ok("ingestor")
         } else if is_read && read {
