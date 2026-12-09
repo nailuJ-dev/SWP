@@ -1,0 +1,11 @@
+test_expected_panic_passes (test_startup_rejection.StartupRejectionTests.test_expected_panic_passes) ... ok
+test_signal_rejected (test_startup_rejection.StartupRejectionTests.test_signal_rejected) ... ok
+test_stdout_alone_is_not_a_panic_diagnostic (test_startup_rejection.StartupRejectionTests.test_stdout_alone_is_not_a_panic_diagnostic) ... ok
+test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) ... ok
+test_timeout_and_missing_executable_rejected (test_startup_rejection.StartupRejectionTests.test_timeout_and_missing_executable_rejected) ... ok
+test_unrelated_failure_rejected (test_startup_rejection.StartupRejectionTests.test_unrelated_failure_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 15.634s
+
+OK

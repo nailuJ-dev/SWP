@@ -1,0 +1,14 @@
+# swp/evolution-fabric [swp/evolution-fabric.test]
+./trusted_test.go:12:5: undefined: TrustPolicy
+./trusted_test.go:12:24: undefined: trustSchema
+./trusted_test.go:13:5: undefined: Authorization
+./trusted_test.go:13:26: undefined: trustSchema
+./trusted_test.go:13:101: undefined: genesis
+./trusted_test.go:14:10: undefined: signAuthorization
+./trusted_test.go:15:10: undefined: verifyAuthorization
+./trusted_test.go:16:32: undefined: verifyAuthorization
+./trusted_test.go:17:5: undefined: signAuthorization
+./trusted_test.go:18:5: undefined: Receipt
+./trusted_test.go:18:5: too many errors
+FAIL	swp/evolution-fabric [build failed]
+FAIL

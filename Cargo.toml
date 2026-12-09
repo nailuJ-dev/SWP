@@ -1,0 +1,46 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/core-types",
+  "crates/world-state",
+  "crates/ingestion",
+  "crates/persistence-postgres",
+  "crates/knowledge",
+  "crates/retrieval",
+  "crates/context-agent",
+  "crates/geodsl",
+  "crates/agent-runtime",
+  "crates/geo-tools",
+  "crates/map-agent",
+  "crates/voice",
+  "crates/confidence",
+  "crates/policy",
+  "crates/verification",
+  "crates/assurance",
+  "crates/replay",
+  "services/api",
+]
+
+[workspace.package]
+version = "0.9.0-rc.1-pre.2"
+edition = "2021"
+license = "Proprietary"
+rust-version = "1.85"
+
+[workspace.dependencies]
+async-trait = "0.1"
+axum = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+geojson = "0.24"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time", "net"] }
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+uuid = { version = "1", features = ["serde", "v4"] }
+
+regex = "1"

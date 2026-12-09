@@ -1,0 +1,22 @@
+[package]
+name = "swp-assurance"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+swp-agent-runtime = { path = "../agent-runtime" }
+swp-confidence = { path = "../confidence" }
+swp-core-types = { path = "../core-types" }
+swp-policy = { path = "../policy" }
+swp-verification = { path = "../verification" }
+swp-replay = { path = "../replay" }

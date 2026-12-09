@@ -1,0 +1,7 @@
+# swp/evolution-fabric [swp/evolution-fabric.test]
+./advanced_test.go:18:7: undefined: advancedSearch
+./advanced_test.go:19:7: undefined: advancedSearch
+./advanced_test.go:27:73: undefined: advancedSearch
+./advanced_test.go:29:83: undefined: advancedPool
+FAIL	swp/evolution-fabric [build failed]
+FAIL

@@ -1,0 +1,22 @@
+File: swp3-bench-after.test
+Type: cpu
+Time: Dec 6, 2026 at 5:24pm (UTC)
+Duration: 1.21s, Total samples = 1.07s (88.31%)
+Showing nodes accounting for 0.97s, 90.65% of 1.07s total
+Showing top 15 nodes out of 74
+      flat  flat%   sum%        cum   cum%
+     0.33s 30.84% 30.84%      0.55s 51.40%  swp/evolution-fabric.robustForecast
+     0.25s 23.36% 54.21%      0.83s 77.57%  swp/evolution-fabric.predict
+     0.08s  7.48% 61.68%      0.08s  7.48%  cmp.Less[go.shape.float64] (inline)
+     0.07s  6.54% 68.22%      0.97s 90.65%  swp/evolution-fabric.gradeLayout
+     0.06s  5.61% 73.83%      0.09s  8.41%  slices.partitionOrdered[go.shape.float64]
+     0.05s  4.67% 78.50%      0.10s  9.35%  slices.insertionSortOrdered[go.shape.float64]
+     0.02s  1.87% 80.37%      0.02s  1.87%  math.archMax
+     0.02s  1.87% 82.24%      0.02s  1.87%  runtime.asyncPreempt
+     0.02s  1.87% 84.11%      0.02s  1.87%  slices.partitionEqualOrdered[go.shape.float64]
+     0.02s  1.87% 85.98%      0.24s 22.43%  slices.pdqsortOrdered[go.shape.float64]
+     0.01s  0.93% 86.92%      0.01s  0.93%  fmt.(*pp).printArg
+     0.01s  0.93% 87.85%      0.01s  0.93%  internal/runtime/atomic.(*Int64).Load
+     0.01s  0.93% 88.79%      0.01s  0.93%  math.IsInf (inline)
+     0.01s  0.93% 89.72%      0.02s  1.87%  math.ldexp
+     0.01s  0.93% 90.65%      0.03s  2.80%  math.pow

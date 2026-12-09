@@ -1,0 +1,6 @@
+=== RUN   TestInputFilesAndNoOverwrite
+    io_test.go:3: symlink accepted
+--- FAIL: TestInputFilesAndNoOverwrite (0.00s)
+FAIL
+exit status 1
+FAIL	swp/evolution-fabric	0.002s

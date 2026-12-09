@@ -1,0 +1,1 @@
+PASS: all frozen fields identical except engine SHA and digest; all independent dataset evidence exactly identical. Different binary, so exact-file replay requires its own evidence.

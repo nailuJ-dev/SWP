@@ -1,0 +1,14 @@
+test_round_trip (__main__.Models.test_round_trip) ... ok
+test_access_and_bad_input (__main__.Models.test_access_and_bad_input) ... ok
+test_forecast_evaluation (__main__.Models.test_forecast_evaluation) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.028s
+
+OK
+test_restart_capture (__main__.Models.test_restart_capture) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.010s
+
+OK

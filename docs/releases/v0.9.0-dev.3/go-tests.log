@@ -1,0 +1,34 @@
+=== RUN   TestAdvancedModels
+--- PASS: TestAdvancedModels (0.00s)
+=== RUN   TestAdvancedIslands
+--- PASS: TestAdvancedIslands (0.12s)
+=== RUN   TestAdvancedCatalogue
+--- PASS: TestAdvancedCatalogue (0.00s)
+=== RUN   TestRehashedForgery
+--- PASS: TestRehashedForgery (1.80s)
+=== RUN   TestBehaviorAndCounterexamples
+--- PASS: TestBehaviorAndCounterexamples (0.05s)
+=== RUN   TestForecastAllocationsAndInputIntegrity
+--- PASS: TestForecastAllocationsAndInputIntegrity (0.00s)
+=== RUN   TestCausalAndSeasonal
+--- PASS: TestCausalAndSeasonal (0.00s)
+=== RUN   TestDeterministicAndHoldoutIsolation
+--- PASS: TestDeterministicAndHoldoutIsolation (0.08s)
+=== RUN   TestInvalidInputs
+--- PASS: TestInvalidInputs (0.00s)
+=== RUN   TestAcceptanceGate
+--- PASS: TestAcceptanceGate (0.00s)
+=== RUN   TestLineageAndBudget
+--- PASS: TestLineageAndBudget (0.02s)
+=== RUN   TestInputFilesAndNoOverwrite
+--- PASS: TestInputFilesAndNoOverwrite (0.00s)
+=== RUN   TestHTMLUntrustedText
+--- PASS: TestHTMLUntrustedText (0.00s)
+=== RUN   TestFrozenSelectionNoHoldout
+--- PASS: TestFrozenSelectionNoHoldout (1.50s)
+=== RUN   TestBootstrapConstantAndPaired
+--- PASS: TestBootstrapConstantAndPaired (0.00s)
+=== RUN   TestMalformedGate
+--- PASS: TestMalformedGate (0.00s)
+PASS
+ok  	swp/evolution-fabric	4.606s

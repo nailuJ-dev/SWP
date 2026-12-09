@@ -1,0 +1,5 @@
+---
+description: Sovereign World Platform rules
+alwaysApply: true
+---
+Read AGENTS.md. Rust-first runtime. TDD. Preserve bitemporal and tenant semantics. No direct LLM tool execution.

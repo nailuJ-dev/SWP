@@ -1,0 +1,7 @@
+{
+  "Schema": "SWP-trusted-research-v1",
+  "Scope": "public-demo",
+  "Epoch": 1,
+  "Custodian": "53b3a857ba98f390a65ff3b64e147d1fc1c89c022a4918d12b369392c7da2136",
+  "Grader": "f8a85a9ab11806172a700c4267734d787b3a3928c7cd09de712d2ace34f18ca0"
+}

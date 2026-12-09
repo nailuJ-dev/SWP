@@ -1,0 +1,45 @@
+[package]
+name = "swp-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+axum.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+swp-core-types = { path = "../../crates/core-types" }
+swp-world-state = { path = "../../crates/world-state" }
+swp-ingestion = { path = "../../crates/ingestion" }
+swp-persistence-postgres = { path = "../../crates/persistence-postgres" }
+
+swp-knowledge = { path = "../../crates/knowledge" }
+swp-retrieval = { path = "../../crates/retrieval" }
+swp-context-agent = { path = "../../crates/context-agent" }
+
+swp-geodsl = { path = "../../crates/geodsl" }
+swp-agent-runtime = { path = "../../crates/agent-runtime" }
+swp-geo-tools = { path = "../../crates/geo-tools" }
+swp-map-agent = { path = "../../crates/map-agent" }
+swp-voice = { path = "../../crates/voice" }
+
+swp-assurance = { path = "../../crates/assurance" }
+
+swp-confidence = { path = "../../crates/confidence" }
+
+swp-policy = { path = "../../crates/policy" }
+
+swp-verification = { path = "../../crates/verification" }
+sha2.workspace = true
+subtle = "2.6"
+swp-replay = { path = "../../crates/replay" }
+
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream"] }

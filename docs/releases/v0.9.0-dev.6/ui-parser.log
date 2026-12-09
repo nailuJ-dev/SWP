@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: catalogue projection from actual signed research fixture
+ok 1 - catalogue projection from actual signed research fixture
+  ---
+  duration_ms: 12.977507
+  type: 'test'
+  ...
+# Subtest: reject scope, activation, broken or duplicate edges
+ok 2 - reject scope, activation, broken or duplicate edges
+  ---
+  duration_ms: 59.80377
+  type: 'test'
+  ...
+# Subtest: response stream bounded and non-200 rejected
+ok 3 - response stream bounded and non-200 rejected
+  ---
+  duration_ms: 239.044989
+  type: 'test'
+  ...
+# Subtest: loads real public projection without granting trust
+ok 4 - loads real public projection without granting trust
+  ---
+  duration_ms: 41.286313
+  type: 'test'
+  ...
+# Subtest: blocks promotion and invalid structure
+ok 5 - blocks promotion and invalid structure
+  ---
+  duration_ms: 10.502713
+  type: 'test'
+  ...
+# Subtest: bounds inputs and rejects malformed JSON
+ok 6 - bounds inputs and rejects malformed JSON
+  ---
+  duration_ms: 11.924824
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 728.61791

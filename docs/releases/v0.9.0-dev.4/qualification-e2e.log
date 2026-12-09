@@ -1,0 +1,7 @@
+QUALIFICATION REPLAY MATCH
+open /tmp/tmp.jaaU5qbAYr/grade.json: file exists
+freeze accepts public slice only
+custodian commitment mismatch
+noncanonical JSON (including duplicate keys)
+qualification replay mismatch
+Qualification process E2E PASS: freeze replay, grade replay, input isolation contract, commitment, duplicate key, overwrite and tamper rejection

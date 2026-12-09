@@ -1,0 +1,26 @@
+/target
+/node_modules
+.env
+.env.*
+!.env.example
+.DS_Store
+.coverage
+
+private-model-captures/
+
+__pycache__/
+*.pyc
+/web/node_modules/
+/research/evolution-fabric/artifacts/linux-amd64/swp-evolution
+/research/evolution-fabric/profile-output/
+*.prof
+
+# Trusted Evolution operational secrets and private experiments
+*.key
+*.seed
+private-research/
+
+private-research-catalogues/
+/web/dist/
+/release-gate.json
+/cargo-metadata.json

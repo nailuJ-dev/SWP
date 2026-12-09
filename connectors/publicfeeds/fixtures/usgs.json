@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","id":"synthetic-quake-1","geometry":{"type":"Point","coordinates":[12,42,3]},"properties":{"time":1700000000000,"updated":1700000001000,"mag":4.2,"place":"synthetic fixture"}}]}

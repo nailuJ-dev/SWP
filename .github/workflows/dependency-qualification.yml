@@ -1,0 +1,54 @@
+name: dependency-qualification
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust-dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Resolve lockfile if absent
+        run: |
+          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+          cargo metadata --locked --format-version 1 > cargo-metadata.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-dependency-evidence
+          path: |
+            Cargo.lock
+            cargo-metadata.json
+          if-no-files-found: warn
+      - name: RustSec audit
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit --file Cargo.lock
+  frontend-dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve lockfile if absent and install exactly
+        run: |
+          if [ ! -f package-lock.json ]; then npm install --package-lock-only --ignore-scripts --no-audit --no-fund; fi
+          npm ci --no-audit --no-fund
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-lockfile-candidate
+          path: web/package-lock.json
+          if-no-files-found: warn
+      - name: Frontend dependency audit
+        run: npm audit --audit-level=high
+      - name: Frontend build
+        run: npm run build

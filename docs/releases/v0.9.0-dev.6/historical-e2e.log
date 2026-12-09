@@ -1,0 +1,31 @@
+rejected a2f9acb2b35a49aa8b490c385f16cc33c7482e4a2e8580fb12e65a8c5e9e8169
+REPLAY MATCH a2f9acb2b35a49aa8b490c385f16cc33c7482e4a2e8580fb12e65a8c5e9e8169
+mkdir /tmp/tmp.xoickn35Ws/evidence: file exists
+replay mismatch: evidence, engine, data or plan differs
+Evolution process E2E: run, replay, overwrite rejection, tamper rejection PASS
+QUALIFICATION REPLAY MATCH
+open /tmp/tmp.aZBeH8JmQn/grade.json: file exists
+freeze accepts public slice only
+custodian commitment mismatch
+noncanonical JSON (including duplicate keys)
+qualification replay mismatch
+Qualification process E2E PASS: freeze replay, grade replay, input isolation contract, commitment, duplicate key, overwrite and tamper rejection
+invalid policy or overlapping roles
+LEDGER VERIFIED sequence=0 head=0000000000000000000000000000000000000000000000000000000000000000
+custodian key required
+grader key required
+policy pin mismatch
+dataset commitment mismatch
+mkdir /tmp/tmp.dNfOmM8SQr/ledger/000001: file exists
+RECEIPT HEAD 9052a5108fb8f4d159eec9fa182d768dd079960713d5eaef2fceb391c3b12fc9 graded_public_research_only
+LEDGER VERIFIED sequence=1 head=9052a5108fb8f4d159eec9fa182d768dd079960713d5eaef2fceb391c3b12fc9
+externally pinned ledger head mismatch
+externally pinned ledger head mismatch
+LEDGER VERIFIED sequence=2 head=39e0c68e7d53c17a6869c32ef8b6db03deefbe0e27b420b622b02d4781cd5b77
+externally pinned ledger head mismatch
+invalid authorization scope or chain
+QUALIFICATION REPLAY MATCH
+grade artifact missing or altered
+externally pinned ledger head mismatch
+lstat /tmp/tmp.dNfOmM8SQr/ledger/000003/authorization.json: no such file or directory
+Trusted E2E PASS: role separation, dataset pin, concurrent one-shot, append, rollback, rotation, replay, tampering and incomplete slot

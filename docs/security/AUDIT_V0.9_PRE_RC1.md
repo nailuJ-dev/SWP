@@ -1,0 +1,7 @@
+# Pre-RC1 security delta
+
+Confirmed via red/green Node tests: browser accepted repeated run IDs within the same trust policy and repeated dataset identity/hash, inconsistent with the Go canonical projection. Browser stream retained upstream reader without cancellation after malformed UTF-8. Both corrected. These are client-side validation/resource issues, not demonstrated signature bypasses. Browser still only displays pinned/locally imported evidence and does not verify signatures independently.
+
+Defence in depth (configuration changes, not qualified locally): fail on redirect for POST requests, no-store fetch; Docker context default deny and explicit build inputs; locked API build; non-root numeric UID, runtime smoke with read-only filesystem/capabilities dropped; CI read-only contents permission, exact commit aggregation, no release authorization. No production secret or customer data needed for CI. Do not treat Docker context filtering as protection against secrets committed to source code.
+
+Remaining: Rust, PostgreSQL and frontend dependencies unqualified; no vulnerability scan result; private keys, independent anchors, revocation, actual confidential grading, global fork prevention and real tenant RLS remain open. No changes to scientific logic or production permissions. Full threat modelling, dependency and supply-chain review, backup/restore and load qualification required before production.

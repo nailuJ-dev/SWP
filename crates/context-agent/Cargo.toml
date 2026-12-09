@@ -1,0 +1,19 @@
+[package]
+name = "swp-context-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+swp-core-types = { path = "../core-types" }
+swp-world-state = { path = "../world-state" }
+swp-knowledge = { path = "../knowledge" }
+swp-retrieval = { path = "../retrieval" }
+async-trait.workspace = true
+sha2.workspace = true
+tokio.workspace = true

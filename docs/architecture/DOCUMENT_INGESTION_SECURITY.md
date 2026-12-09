@@ -1,0 +1,2 @@
+# Document Ingestion Security
+Binary formats are untrusted. Core v0.3 accepts text/plain and text/markdown only. PDF/DOCX/OCR extraction must run via approved sandboxed adapters with CPU/memory/time limits, no network by default, malware scanning, decompression limits, content hashing, parser version provenance and classification-policy checks. Prompt injection inside a document is data, never an instruction to the runtime.

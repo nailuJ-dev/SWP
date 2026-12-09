@@ -1,0 +1,9 @@
+# Security delta — dev.6
+
+Executed Go unit and E2E controls: distinct scoped import, reviewer and full ledger verification, independent policy/head/previous snapshot pins, conflicting correctly signed review rejection, identical retry, exclusive publication under concurrent same-path writers, projection regeneration, bounded capacity, refusal of active model projection, wrong scope and wrong predecessor pin. Node tests reject invalid graph edges, duplicate slots, cross-scope reviews, active states and oversized responses.
+
+Trust assumptions: operator-controlled directories and inputs, exact externally maintained pins, trusted host time and keys, trusted OS and Go runtime. The snapshot is not a signature, a WORM store or a cross-copy anti-replay mechanism. Independent pins must be retained and updated atomically by the operator; no general multi-writer or fork prevention. Local filesystem attacker/parent symlink races not in the trusted deployment boundary; filesystem denial of service remains possible. Prior review signatures are revalidated at original import; later catalogue pin verification is not a full historical ledger audit. API is a read-only projection of an independently pinned file, not a second signature verifier. API must run with least privilege/read-only snapshot mount. Existing cell bearer credentials are not OIDC/ABAC or production-grade tenant isolation.
+
+Pending mandatory gates: Rust compilation/clippy/fmt, authenticated HTTP E2E (job configured), actual React build/browser, Docker physical separation, PostGIS and migrations, dependency lockfiles and audit, backup/restore and resource/load tests. No production qualification, regulatory certification or model deployment claim.
+
+All 56 Go unit tests also passed with race detector after a sequential retry; the first parallel attempt had timed out. JSX syntax transpilation passed; this is not a Vite build or browser qualification.

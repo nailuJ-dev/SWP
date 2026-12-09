@@ -1,0 +1,17 @@
+{
+  "Schema": "SWP-trusted-research-v1",
+  "PolicySHA": "874823780232aafbf914adc889ef02219c9e4d30398c7e60dd077d4a823976ac",
+  "RunID": "bounded",
+  "Sequence": 1,
+  "Previous": "0000000000000000000000000000000000000000000000000000000000000000",
+  "EngineSHA": "b28808b44ce60aa1dde602a3fb86a231e5fd49e3a374567d39ed3cc1f544e919",
+  "FrozenSHA": "af2e25be6f2533685a543271ec2f0aecc40eb97e617990fbd5b77229e8aff647",
+  "DatasetSHA": [
+    "5a35b8052bc58f98a0da84f53af4b3ca1ca6e0a02a6febd3b019dd64b7a303a6",
+    "db4f1ee756fea8386be58ae299976ea5329a11120bb3567e149985619bd15fb6",
+    "de0f402cceabbc207e27e22e4d6196c16e1d21b59c1f64e93cbd2f8ef7f2cce7"
+  ],
+  "Signature": "9c7d3e6da43273ed87d0a03bc5c84b599e03ff636087da9bbfd12f9dacd9dcb27007e480c7b2dc108e5b6e9a586089bb6ece44c5d3d99eec41819c589d5bb308",
+  "NotBefore": 1796644697,
+  "ExpiresAt": 1796645297
+}

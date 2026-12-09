@@ -1,0 +1,16 @@
+rustc: MISSING
+cargo: MISSING
+docker: MISSING
+psql: MISSING
+node: /opt/nvm/versions/node/v22.16.0/bin/node
+npm: /opt/nvm/versions/node/v22.16.0/bin/npm
+go: /usr/local/go/bin/go
+python3: /opt/pyvenv/bin/python3
+git: /usr/bin/git
+v22.16.0
+10.9.2
+go version go1.23.2 linux/amd64
+Python 3.13.5
+Registry DNS checks:
+curl: (6) Could not resolve host: registry.npmjs.org
+curl: (6) Could not resolve host: static.rust-lang.org

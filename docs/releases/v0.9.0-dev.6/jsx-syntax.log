@@ -1,0 +1,3 @@
+web/src/main.jsx: JSX syntax/transpile PASS (not Vite build)
+web/src/ResearchCatalog.jsx: JSX syntax/transpile PASS (not Vite build)
+web/src/ResearchReview.jsx: JSX syntax/transpile PASS (not Vite build)

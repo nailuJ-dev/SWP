@@ -1,0 +1,27 @@
+goos: linux
+goarch: amd64
+pkg: swp/evolution-fabric
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkCatalogueFamilies/persistence-5         	   27343	      8819 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/persistence-5         	   26196	      8737 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/persistence-5         	   27207	      9677 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/seasonal-5            	   28336	      8670 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/seasonal-5            	   27379	      9210 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/seasonal-5            	   27760	      8492 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/ar1-5                 	    2566	     89550 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/ar1-5                 	    2707	     92836 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/ar1-5                 	    2236	     92888 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/median-5              	     597	    405413 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/median-5              	     536	    392818 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/median-5              	     620	    397757 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/robust_drift-5        	     568	    393820 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/robust_drift-5        	     618	    439193 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/robust_drift-5        	     661	    410767 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/holt_winters-5        	     810	    333313 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/holt_winters-5        	     721	    351982 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkCatalogueFamilies/holt_winters-5        	     832	    331934 ns/op	    3272 B/op	      22 allocs/op
+BenchmarkAdvancedSearch-5                        	      24	  11026825 ns/op	  751158 B/op	    2925 allocs/op
+BenchmarkAdvancedSearch-5                        	      21	  10905127 ns/op	  750433 B/op	    2924 allocs/op
+BenchmarkAdvancedSearch-5                        	      22	  10834900 ns/op	  752039 B/op	    2927 allocs/op
+PASS
+ok  	swp/evolution-fabric	6.524s

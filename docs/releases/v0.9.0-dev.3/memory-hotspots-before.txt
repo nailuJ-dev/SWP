@@ -1,0 +1,19 @@
+File: swp3-bench.test
+Type: alloc_space
+Time: Dec 6, 2026 at 5:23pm (UTC)
+Showing nodes accounting for 259.32MB, 98.65% of 262.86MB total
+Dropped 27 nodes (cum <= 1.31MB)
+      flat  flat%   sum%        cum   cum%
+  191.58MB 72.88% 72.88%   191.58MB 72.88%  swp/evolution-fabric.robustForecast
+   31.09MB 11.83% 84.71%    31.09MB 11.83%  swp/evolution-fabric.chooseUnseen
+   27.01MB 10.27% 94.98%   216.09MB 82.21%  swp/evolution-fabric.gradeLayout
+    7.13MB  2.71% 97.70%   226.22MB 86.06%  swp/evolution-fabric.advancedSearch.func1
+    1.51MB  0.57% 98.27%     1.51MB  0.57%  math/rand.newSource (inline)
+       1MB  0.38% 98.65%   260.82MB 99.22%  swp/evolution-fabric.advancedSearch
+         0     0% 98.65%     1.51MB  0.57%  math/rand.NewSource (inline)
+         0     0% 98.65%   260.82MB 99.22%  swp/evolution-fabric.BenchmarkAdvancedSearch
+         0     0% 98.65%   191.58MB 72.88%  swp/evolution-fabric.point
+         0     0% 98.65%   191.58MB 72.88%  swp/evolution-fabric.predict
+         0     0% 98.65%   259.32MB 98.65%  testing.(*B).launch
+         0     0% 98.65%     1.50MB  0.57%  testing.(*B).run1.func1
+         0     0% 98.65%   260.82MB 99.22%  testing.(*B).runN

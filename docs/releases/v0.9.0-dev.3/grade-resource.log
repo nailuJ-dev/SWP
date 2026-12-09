@@ -1,0 +1,23 @@
+	Command being timed: "research/evolution-fabric/artifacts/linux-amd64/swp-evolution grade -dev services/environment-models/testdata/mauna_loa_weekly.csv -sst research/evolution-fabric/testdata/noaa_nino12_monthly.csv -solar research/evolution-fabric/testdata/noaa_sunspots_annual.csv -frozen /mnt/data/work3/sovereign-world-platform-v0.9.0-dev.3/docs/releases/v0.9.0-dev.3/frozen.json -expected-sha 0001af3425bba7e912b17a78b6e21587bef2653cc4fb24e0910b8741a7cc2e29 -out /mnt/data/work3/sovereign-world-platform-v0.9.0-dev.3/docs/releases/v0.9.0-dev.3/grade.json"
+	User time (seconds): 0.32
+	System time (seconds): 0.09
+	Percent of CPU this job got: 123%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.34
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 21012
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 10799
+	Voluntary context switches: 424
+	Involuntary context switches: 19
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 32
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

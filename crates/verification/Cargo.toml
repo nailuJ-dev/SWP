@@ -1,0 +1,12 @@
+[package]
+name = "swp-verification"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+swp-agent-runtime = { path = "../agent-runtime" }
+swp-confidence = { path = "../confidence" }

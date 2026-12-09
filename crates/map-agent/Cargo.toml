@@ -1,0 +1,20 @@
+[package]
+name = "swp-map-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+swp-agent-runtime = { path = "../agent-runtime" }
+swp-core-types = { path = "../core-types" }
+swp-geodsl = { path = "../geodsl" }
+swp-geo-tools = { path = "../geo-tools" }
+swp-world-state = { path = "../world-state" }

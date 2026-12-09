@@ -1,0 +1,25 @@
+both window flags required
+new authorizations require a bounded window
+authorization outside validity window
+authorization outside validity window
+LEDGER VERIFIED sequence=0 head=0000000000000000000000000000000000000000000000000000000000000000
+decision cannot promote a model
+reviewer key required
+REVIEW VERIFIED bounded champion_retained request_research
+open /tmp/tmp.A7Sw515fEi/review.json: file exists
+independent pinned reviewer required
+externally pinned ledger head mismatch
+review signature invalid
+Review E2E PASS: validity window, no slot consumption on expired/future, independent reviewer, pinned projection, tampering, no promotion, no overwrite
+CATALOG VERIFIED public-demo 1
+pinned policy does not belong to tenant
+review signature invalid
+link /tmp/tmp.A7Sw515fEi/.catalog-1080628240 /tmp/tmp.A7Sw515fEi/catalog1.json: file exists
+CATALOG ec5d6623132a2a1a072ee3741bd961afa8a39847fc0f39e73e0b53dbf8dcb124 1
+catalogue pin or size mismatch
+conflicting immutable research review
+CATALOG VERIFIED public-demo 2
+catalogue schema or tenant mismatch
+catalogue pin or size mismatch
+noncanonical catalogue or inconsistent projection
+Catalogue E2E PASS: anchored import, scope, idempotency, conflict, predecessor, projection and no activation

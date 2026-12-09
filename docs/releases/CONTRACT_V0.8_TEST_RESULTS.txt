@@ -1,0 +1,57 @@
+test_api_exposes_two_clocks (test_repo_contracts.Contracts.test_api_exposes_two_clocks) ... ok
+test_bitemporal_schema (test_repo_contracts.Contracts.test_bitemporal_schema) ... ok
+test_geojson_requires_stable_id (test_repo_contracts.Contracts.test_geojson_requires_stable_id) ... ok
+test_postgres_upsert_is_transactional (test_repo_contracts.Contracts.test_postgres_upsert_is_transactional) ... ok
+test_source_registry_is_persisted (test_repo_contracts.Contracts.test_source_registry_is_persisted) ... ok
+test_tenant_header_required (test_repo_contracts.Contracts.test_tenant_header_required) ... ok
+test_agent_does_not_claim_cot (test_v03_knowledge_context.V03Contracts.test_agent_does_not_claim_cot) ... ok
+test_api_exposes_context_endpoint (test_v03_knowledge_context.V03Contracts.test_api_exposes_context_endpoint) ... ok
+test_context_agent_has_citations_and_unresolved_state (test_v03_knowledge_context.V03Contracts.test_context_agent_has_citations_and_unresolved_state) ... ok
+test_document_can_link_to_selected_entities (test_v03_knowledge_context.V03Contracts.test_document_can_link_to_selected_entities) ... ok
+test_document_ingestion_fails_closed_for_pdf (test_v03_knowledge_context.V03Contracts.test_document_ingestion_fails_closed_for_pdf) ... ok
+test_knowledge_schema_is_tenant_scoped (test_v03_knowledge_context.V03Contracts.test_knowledge_schema_is_tenant_scoped) ... ok
+test_postgres_backend_persists_knowledge (test_v03_knowledge_context.V03Contracts.test_postgres_backend_persists_knowledge) ... ok
+test_retrieval_has_graph_augmented_route (test_v03_knowledge_context.V03Contracts.test_retrieval_has_graph_augmented_route) ... ok
+test_source_registry_is_required_before_document_ingestion (test_v03_knowledge_context.V03Contracts.test_source_registry_is_required_before_document_ingestion) ... ok
+test_agent_runtime_has_budgets_capabilities_and_risk (test_v04_agentic_geo.V04Contracts.test_agent_runtime_has_budgets_capabilities_and_risk) ... ok
+test_api_exposes_compile_preview_execute_and_voice_routes (test_v04_agentic_geo.V04Contracts.test_api_exposes_compile_preview_execute_and_voice_routes) ... ok
+test_docs_define_text_to_geodsl_execution_boundary (test_v04_agentic_geo.V04Contracts.test_docs_define_text_to_geodsl_execution_boundary) ... ok
+test_geodsl_is_typed_and_fail_closed (test_v04_agentic_geo.V04Contracts.test_geodsl_is_typed_and_fail_closed) ... ok
+test_map_agent_never_owns_direct_database_or_shell_access (test_v04_agentic_geo.V04Contracts.test_map_agent_never_owns_direct_database_or_shell_access) ... ok
+test_tool_registry_is_typed_and_has_no_shell_tool (test_v04_agentic_geo.V04Contracts.test_tool_registry_is_typed_and_has_no_shell_tool) ... ok
+test_ui_has_command_preview_and_confirmation (test_v04_agentic_geo.V04Contracts.test_ui_has_command_preview_and_confirmation) ... ok
+test_voice_policy_requires_confirmation_when_confidence_is_low (test_v04_agentic_geo.V04Contracts.test_voice_policy_requires_confirmation_when_confidence_is_low) ... ok
+test_workspace_contains_agentic_geo_crates (test_v04_agentic_geo.V04Contracts.test_workspace_contains_agentic_geo_crates) ... ok
+test_auth_fail_closed (test_v051_audit.AuditContracts.test_auth_fail_closed) ... ok
+test_connector_scope (test_v051_audit.AuditContracts.test_connector_scope) ... ok
+test_honest_assurance (test_v051_audit.AuditContracts.test_honest_assurance) ... ok
+test_real_e2e_in_ci (test_v051_audit.AuditContracts.test_real_e2e_in_ci) ... ok
+test_temporal_constraints (test_v051_audit.AuditContracts.test_temporal_constraints) ... ok
+test_api_has_assurance_and_decision_routes (test_v05_assurance.AssuranceFabricContracts.test_api_has_assurance_and_decision_routes) ... ok
+test_assurance_migration_is_append_only_and_links_evidence (test_v05_assurance.AssuranceFabricContracts.test_assurance_migration_is_append_only_and_links_evidence) ... ok
+test_confidence_engine_calibrates_and_can_abstain (test_v05_assurance.AssuranceFabricContracts.test_confidence_engine_calibrates_and_can_abstain) ... ok
+test_decision_envelope_is_immutable_and_reasoning_is_evidence_based (test_v05_assurance.AssuranceFabricContracts.test_decision_envelope_is_immutable_and_reasoning_is_evidence_based) ... ok
+test_geo_execution_runs_preflight_before_agent_and_ui_exposes_assurance (test_v05_assurance.AssuranceFabricContracts.test_geo_execution_runs_preflight_before_agent_and_ui_exposes_assurance) ... ok
+test_new_assurance_crates_exist (test_v05_assurance.AssuranceFabricContracts.test_new_assurance_crates_exist) ... ok
+test_policy_is_versioned_and_human_gates_high_risk (test_v05_assurance.AssuranceFabricContracts.test_policy_is_versioned_and_human_gates_high_risk) ... ok
+test_postgres_repository_is_tenant_scoped_and_digest_checked (test_v05_assurance.AssuranceFabricContracts.test_postgres_repository_is_tenant_scoped_and_digest_checked) ... ok
+test_reasoning_compliance_docs_reject_private_cot (test_v05_assurance.AssuranceFabricContracts.test_reasoning_compliance_docs_reject_private_cot) ... ok
+test_release_version_is_v06 (test_v05_assurance.AssuranceFabricContracts.test_release_version_is_v06) ... ok
+test_verifiers_are_composable (test_v05_assurance.AssuranceFabricContracts.test_verifiers_are_composable) ... ok
+test_capture_before_persistence (test_v06_replay.ReplayContracts.test_capture_before_persistence) ... ok
+test_e2e_includes_restart (test_v06_replay.ReplayContracts.test_e2e_includes_restart) ... ok
+test_legacy_digest_layout (test_v06_replay.ReplayContracts.test_legacy_digest_layout) ... ok
+test_live_connectors_archive_required (test_v06_replay.ReplayContracts.test_live_connectors_archive_required) ... ok
+test_no_live_replay_dependencies (test_v06_replay.ReplayContracts.test_no_live_replay_dependencies) ... ok
+test_replay_routes_are_role_scoped (test_v06_replay.ReplayContracts.test_replay_routes_are_role_scoped) ... ok
+test_snapshot_schema_is_append_only (test_v06_replay.ReplayContracts.test_snapshot_schema_is_append_only) ... ok
+test_api_routes_and_operator_boundary (test_v07_models.ModelContracts.test_api_routes_and_operator_boundary) ... ok
+test_capture_before_success (test_v07_models.ModelContracts.test_capture_before_success) ... ok
+test_ci_process_and_gateway (test_v07_models.ModelContracts.test_ci_process_and_gateway) ... ok
+test_gateway_default_disabled_and_fixed_address (test_v07_models.ModelContracts.test_gateway_default_disabled_and_fixed_address) ... ok
+test_worker_no_outbound_transport_or_dynamic_loading (test_v07_models.ModelContracts.test_worker_no_outbound_transport_or_dynamic_loading) ... ok
+
+----------------------------------------------------------------------
+Ran 52 tests in 0.003s
+
+OK

@@ -1,0 +1,14 @@
+# swp/evolution-fabric [swp/evolution-fabric.test]
+./catalog_test.go:13:5: undefined: newCatalog
+./catalog_test.go:14:12: undefined: appendCatalog
+./catalog_test.go:15:9: undefined: appendCatalog
+./catalog_test.go:16:13: undefined: appendCatalog
+./catalog_test.go:17:30: undefined: appendCatalog
+./catalog_test.go:22:7: undefined: appendCatalog
+./catalog_test.go:22:21: undefined: newCatalog
+./catalog_test.go:24:9: undefined: parseCatalog
+./catalog_test.go:25:9: undefined: parseCatalog
+./catalog_test.go:26:9: undefined: parseCatalog
+./catalog_test.go:26:9: too many errors
+FAIL	swp/evolution-fabric [build failed]
+FAIL

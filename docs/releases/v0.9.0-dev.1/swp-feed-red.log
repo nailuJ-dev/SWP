@@ -1,0 +1,7 @@
+=== RUN   TestNullCoordinateRejected
+    feeds_test.go:107: usgs accepted missing coordinate as zero
+    feeds_test.go:107: eonet accepted missing coordinate as zero
+--- FAIL: TestNullCoordinateRejected (0.00s)
+FAIL
+exit status 1
+FAIL	swp/publicfeeds	0.003s

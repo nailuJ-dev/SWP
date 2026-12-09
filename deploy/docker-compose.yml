@@ -1,0 +1,36 @@
+# Local development only. Production requires a separately provisioned restricted DB role and TLS ingress.
+services:
+  postgis:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_USER: swp
+      POSTGRES_PASSWORD: ${SWP_DB_PASSWORD:?set a URL-safe random DB password}
+      POSTGRES_DB: swp
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U swp -d swp]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      SWP_STORAGE_BACKEND: postgres
+      SWP_BIND: 0.0.0.0:8080
+      SWP_CELL_TENANT: ${SWP_CELL_TENANT:?set cell id}
+      SWP_READ_TOKEN: ${SWP_READ_TOKEN:?set random read token}
+      SWP_INGEST_TOKEN: ${SWP_INGEST_TOKEN:?set random ingest token}
+      DATABASE_URL: postgres://swp:${SWP_DB_PASSWORD}@postgis:5432/swp
+    ports: ['127.0.0.1:8080:8080']
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    depends_on:
+      postgis:
+        condition: service_healthy
+volumes:
+  dbdata:

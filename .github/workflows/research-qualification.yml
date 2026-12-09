@@ -1,0 +1,93 @@
+name: research-qualification
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  go-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Research unit, race and vet
+        working-directory: research/evolution-fabric
+        run: |
+          go test -race -count=1 -v ./...
+          go vet ./...
+      - name: Qualification E2E
+        run: bash tests/e2e/run_qualification.sh
+      - name: Trusted research ledger E2E
+        run: bash tests/e2e/run_trusted.sh
+      - name: Human research review E2E
+        run: SWP_CATALOG_E2E=1 bash tests/e2e/run_review.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read-only review projection parser
+        run: node --test web/tests/*.test.mjs
+      - name: Historical evolution E2E
+        run: bash tests/e2e/run_evolution.sh
+  container-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Research isolated containers
+        run: bash tests/e2e/run_qualification_docker.sh
+  historical-workers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Connector and environmental worker race and vet
+        run: |
+          (cd connectors/publicfeeds && go test -race -count=1 -v ./... && go vet ./...)
+          (cd services/environment-models && go test -race -count=1 -v ./... && go vet ./...)
+          bash tests/e2e/run_model_worker.sh
+  profile-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Public synthetic performance evidence (no absolute speed gate)
+        working-directory: research/evolution-fabric
+        run: |
+          set -o pipefail
+          mkdir -p profile-output
+          go test -run '^$' -bench 'BenchmarkCatalogueFamilies|BenchmarkAdvancedSearch' -benchmem -benchtime=200ms -count=3 | tee profile-output/benchmarks.log
+          go test -run '^$' -bench '^BenchmarkAdvancedSearch$' -benchtime=1s -cpuprofile=/tmp/cpu.prof -memprofile=/tmp/mem.prof -o /tmp/benchmark.test
+          go tool pprof -top /tmp/benchmark.test /tmp/cpu.prof > profile-output/cpu.txt
+          go tool pprof -top -alloc_space /tmp/benchmark.test /tmp/mem.prof > profile-output/memory.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: research-public-profile
+          path: research/evolution-fabric/profile-output/
+          if-no-files-found: warn
+
+  rust-catalogue-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and test Rust catalogue bridge
+        run: |
+          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+          cargo test --locked -p swp-api
+          cargo build --locked -p swp-api
+      - name: Authenticated catalogue API process E2E
+        run: bash tests/e2e/run_catalog_api.sh

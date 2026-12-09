@@ -1,0 +1,21 @@
+File: swp3-bench-after.test
+Type: alloc_space
+Time: Dec 6, 2026 at 5:24pm (UTC)
+Showing nodes accounting for 71.28MB, 100% of 71.28MB total
+Showing top 15 nodes out of 34
+      flat  flat%   sum%        cum   cum%
+   28.07MB 39.38% 39.38%    28.07MB 39.38%  swp/evolution-fabric.chooseUnseen
+   28.01MB 39.29% 78.68%    28.01MB 39.29%  swp/evolution-fabric.gradeLayout
+    5.57MB  7.82% 86.49%    34.08MB 47.81%  swp/evolution-fabric.advancedSearch.func1
+    3.52MB  4.94% 91.43%     3.52MB  4.94%  math/rand.newSource (inline)
+    1.72MB  2.42% 93.84%     1.72MB  2.42%  runtime/pprof.StartCPUProfile
+    1.50MB  2.11% 95.95%    68.18MB 95.65%  swp/evolution-fabric.advancedSearch
+       1MB  1.41% 97.36%        1MB  1.41%  swp/evolution-fabric.pool
+    0.88MB  1.24% 98.60%     0.88MB  1.24%  compress/flate.NewWriter (inline)
+    0.50MB   0.7% 99.30%     0.50MB   0.7%  runtime.allocm
+    0.50MB   0.7%   100%     0.50MB   0.7%  fmt.Sprintf
+         0     0%   100%     0.88MB  1.24%  compress/gzip.(*Writer).Write
+         0     0%   100%     1.72MB  2.42%  main.main
+         0     0%   100%     3.52MB  4.94%  math/rand.NewSource (inline)
+         0     0%   100%     1.72MB  2.42%  runtime.main
+         0     0%   100%     0.50MB   0.7%  runtime.mstart

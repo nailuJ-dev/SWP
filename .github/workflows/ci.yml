@@ -1,0 +1,152 @@
+name: ci
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.5
+        env:
+          POSTGRES_USER: swp
+          POSTGRES_PASSWORD: swp
+          POSTGRES_DB: swp
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U swp -d swp"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://swp:swp@localhost:5432/swp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python contract tests
+        run: python3 -m unittest discover -s tests/contracts -v
+      - name: Repository contracts
+        run: python3 scripts/verify.py
+      - name: Apply migrations
+        run: |
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f deploy/migrations/0001_world_state.sql
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f deploy/migrations/0002_knowledge_context.sql
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f deploy/migrations/0003_assurance.sql
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f deploy/migrations/0004_audit_hardening.sql
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f deploy/migrations/0005_replay_context.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Frontend install
+        working-directory: web
+        run: |
+          if [ ! -f package-lock.json ]; then npm install --package-lock-only --ignore-scripts --no-audit --no-fund; fi
+          npm ci --no-audit --no-fund
+      - name: Frontend build
+        working-directory: web
+        run: npm run build
+      - name: Rust tests
+        run: |
+          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+          cargo test --workspace --locked
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - name: Connector unit and HTTP integration tests
+        working-directory: connectors/publicfeeds
+        run: |
+          go test -race -v ./...
+          go vet ./...
+          go build -o swp-feeds .
+      - name: Environmental models unit and integration tests
+        working-directory: services/environment-models
+        run: |
+          go test -race -v ./...
+          go vet ./...
+      - name: Evolution research worker tests
+        working-directory: research/evolution-fabric
+        run: |
+          go test -race -count=1 -v ./...
+          go vet ./...
+      - name: Evolution research process E2E
+        run: bash tests/e2e/run_evolution.sh
+      - name: Environmental worker process E2E and restart
+        run: bash tests/e2e/run_model_worker.sh
+      - name: Authenticated Rust model gateway E2E
+        env:
+          SWP_CELL_TENANT: model-e2e-cell
+          SWP_READ_TOKEN: model-e2e-read-credential-000000000000
+          SWP_INGEST_TOKEN: model-e2e-ingest-credential-0000000000
+          SWP_MODEL_TOKEN: model-e2e-worker-credential-000000000
+          SWP_MODELS_ENABLED: 'true'
+          SWP_STORAGE_BACKEND: memory
+        run: |
+          set -euo pipefail
+          root=$(mktemp -d)
+          export SWP_MODEL_ARCHIVE="$root/archive"
+          (cd services/environment-models && go build -o "$root/worker" .)
+          cargo build --locked -p swp-api
+          "$root/worker" > "$root/worker.log" 2>&1 &
+          worker=$!
+          target/debug/swp-api > "$root/api.log" 2>&1 &
+          api=$!
+          trap 'kill "$worker" "$api" 2>/dev/null || true; wait "$worker" "$api" 2>/dev/null || true; rm -rf "$root"' EXIT
+          for i in $(seq 1 50); do
+            if curl -fsS -H "Authorization: Bearer $SWP_READ_TOKEN" http://127.0.0.1:8080/api/v1/models/registry >/dev/null; then break; fi
+            sleep 1
+          done
+          python3 tests/e2e/test_models.py Models.test_round_trip Models.test_access_and_bad_input Models.test_forecast_evaluation -v
+      - name: Real API end-to-end (memory and PostGIS)
+        env:
+          SWP_E2E_RECEIPT: /tmp/swp-e2e-receipt.json
+          SWP_CELL_TENANT: e2e-cell
+          SWP_READ_TOKEN: e2e-only-read-credential-0000000000000
+          SWP_INGEST_TOKEN: e2e-only-ingest-credential-00000000000
+        run: |
+          set -euo pipefail
+          cargo build --locked -p swp-api
+          for backend in memory postgres; do
+            SWP_STORAGE_BACKEND="$backend" target/debug/swp-api > /tmp/swp-api.log 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true' EXIT
+            for i in $(seq 1 50); do
+              if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then break; fi
+              sleep 1
+            done
+            curl --fail http://127.0.0.1:8080/healthz
+            python3 tests/e2e/test_http.py -v
+            kill "$pid"
+            wait "$pid" || true
+            trap - EXIT
+          done
+          # PostGIS retains both captures across a fresh API process.
+          SWP_STORAGE_BACKEND=postgres target/debug/swp-api >/tmp/swp-api-restart.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:8080/healthz
+          python3 tests/e2e/verify_restart.py
+          # Disposable CI database only. Every attempted mutation must fail.
+          if psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "BEGIN; UPDATE context_snapshots SET digest=digest; ROLLBACK;"; then exit 1; fi
+          if psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "BEGIN; DELETE FROM context_snapshots; ROLLBACK;"; then exit 1; fi
+          if psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "BEGIN; TRUNCATE context_snapshots; ROLLBACK;"; then exit 1; fi
+          kill "$pid"
+          wait "$pid" || true
+          trap - EXIT
+      - name: Rust fmt (release gate)
+        if: always()
+        run: cargo fmt --all -- --check
+      - name: Rust clippy (release gate)
+        if: always()
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings

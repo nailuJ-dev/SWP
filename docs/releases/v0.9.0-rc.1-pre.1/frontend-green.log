@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: catalogue projection from actual signed research fixture
+ok 1 - catalogue projection from actual signed research fixture
+  ---
+  duration_ms: 6.286197
+  type: 'test'
+  ...
+# Subtest: reject scope, activation, broken or duplicate edges
+ok 2 - reject scope, activation, broken or duplicate edges
+  ---
+  duration_ms: 7.060092
+  type: 'test'
+  ...
+# Subtest: response stream bounded and non-200 rejected
+ok 3 - response stream bounded and non-200 rejected
+  ---
+  duration_ms: 36.524221
+  type: 'test'
+  ...
+# Subtest: reject reused run and repeated dataset identity
+ok 4 - reject reused run and repeated dataset identity
+  ---
+  duration_ms: 1.885136
+  type: 'test'
+  ...
+# Subtest: malformed UTF-8 aborts the upstream body
+ok 5 - malformed UTF-8 aborts the upstream body
+  ---
+  duration_ms: 0.899023
+  type: 'test'
+  ...
+# Subtest: loads real public projection without granting trust
+ok 6 - loads real public projection without granting trust
+  ---
+  duration_ms: 2.75156
+  type: 'test'
+  ...
+# Subtest: blocks promotion and invalid structure
+ok 7 - blocks promotion and invalid structure
+  ---
+  duration_ms: 1.252194
+  type: 'test'
+  ...
+# Subtest: bounds inputs and rejects malformed JSON
+ok 8 - bounds inputs and rejects malformed JSON
+  ---
+  duration_ms: 0.366832
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 145.415315

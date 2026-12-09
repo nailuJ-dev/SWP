@@ -1,0 +1,45 @@
+=== RUN   TestHistoricalCO2Backtest
+    benchmark_test.go:63: horizon=1 weeks n=100 MAE=0.3700 ppm persistence_MAE=0.3630 ppm observed_coverage=91.0% mean_interval_width=1.4700 ppm
+    benchmark_test.go:63: horizon=4 weeks n=100 MAE=1.1310 ppm persistence_MAE=1.0570 ppm observed_coverage=92.0% mean_interval_width=4.1160 ppm
+    benchmark_test.go:63: horizon=12 weeks n=100 MAE=2.7670 ppm persistence_MAE=2.5730 ppm observed_coverage=90.0% mean_interval_width=10.6140 ppm
+--- PASS: TestHistoricalCO2Backtest (0.02s)
+=== RUN   TestForecastHTTPContract
+--- PASS: TestForecastHTTPContract (0.01s)
+=== RUN   TestForecastEvaluationAndBoundaries
+--- PASS: TestForecastEvaluationAndBoundaries (0.02s)
+=== RUN   TestForecastChronologicalFitAndScenario
+--- PASS: TestForecastChronologicalFitAndScenario (0.00s)
+=== RUN   TestForecastValidationAndFlatSeries
+--- PASS: TestForecastValidationAndFlatSeries (0.00s)
+=== RUN   TestPhysicalBounds
+--- PASS: TestPhysicalBounds (0.00s)
+=== RUN   TestInvalidUTF8
+--- PASS: TestInvalidUTF8 (0.00s)
+=== RUN   TestDuplicateHeadersRejected
+--- PASS: TestDuplicateHeadersRejected (0.00s)
+=== RUN   TestArchiveQuotaAcrossServices
+--- PASS: TestArchiveQuotaAcrossServices (0.01s)
+=== RUN   TestArchiveScopeMismatch
+--- PASS: TestArchiveScopeMismatch (0.00s)
+=== RUN   TestRejectMalformedCaptureJSON
+--- PASS: TestRejectMalformedCaptureJSON (0.00s)
+=== RUN   TestSeriesRobust
+--- PASS: TestSeriesRobust (0.00s)
+=== RUN   TestNDVI
+--- PASS: TestNDVI (0.00s)
+=== RUN   TestFusion
+--- PASS: TestFusion (0.00s)
+=== RUN   TestValidation
+--- PASS: TestValidation (0.00s)
+=== RUN   TestSAR
+--- PASS: TestSAR (0.00s)
+=== RUN   TestHTTPReplayRestartAndTamper
+--- PASS: TestHTTPReplayRestartAndTamper (0.01s)
+=== RUN   TestHTTPBoundaries
+--- PASS: TestHTTPBoundaries (0.54s)
+=== RUN   TestEngineMismatchAndQuota
+--- PASS: TestEngineMismatchAndQuota (0.01s)
+=== RUN   TestRejectAmbiguousNumericJSON
+--- PASS: TestRejectAmbiguousNumericJSON (0.01s)
+PASS
+ok  	swp/environment-models	1.650s

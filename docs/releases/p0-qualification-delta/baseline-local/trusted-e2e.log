@@ -1,0 +1,19 @@
+invalid policy or overlapping roles
+LEDGER VERIFIED sequence=0 head=0000000000000000000000000000000000000000000000000000000000000000
+custodian key required
+grader key required
+policy pin mismatch
+dataset commitment mismatch
+mkdir /tmp/tmp.h0iIpYvHlo/ledger/000001: file exists
+RECEIPT HEAD 0920c051c438e6e383059bc8c289d2d45a936b1e415778a7a4879c9704f370aa graded_public_research_only
+LEDGER VERIFIED sequence=1 head=0920c051c438e6e383059bc8c289d2d45a936b1e415778a7a4879c9704f370aa
+externally pinned ledger head mismatch
+externally pinned ledger head mismatch
+LEDGER VERIFIED sequence=2 head=f5ba739388a3131d2899984a4951e7b918fcd9dc58ae2b9f1713d8c2ad8c089c
+externally pinned ledger head mismatch
+invalid authorization scope or chain
+QUALIFICATION REPLAY MATCH
+grade artifact missing or altered
+externally pinned ledger head mismatch
+lstat /tmp/tmp.h0iIpYvHlo/ledger/000003/authorization.json: no such file or directory
+Trusted E2E PASS: role separation, dataset pin, concurrent one-shot, append, rollback, rotation, replay, tampering and incomplete slot

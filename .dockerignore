@@ -1,0 +1,25 @@
+# Deny by default. Allow only public build inputs for the API and research worker.
+**
+!Cargo.toml
+!Cargo.lock
+!crates/
+!crates/**/
+!crates/**/Cargo.toml
+!crates/**/*.rs
+!services/
+!services/api/
+!services/api/**/
+!services/api/Cargo.toml
+!services/api/**/*.rs
+!policies/
+!policies/default-assurance-policy.json
+!research/
+!research/evolution-fabric/
+!research/evolution-fabric/go.mod
+!research/evolution-fabric/*.go
+# Never package local credentials or private artifacts, even under allowed paths.
+**/.env*
+**/*.key
+**/*.seed
+**/private-*/**
+**/target/**

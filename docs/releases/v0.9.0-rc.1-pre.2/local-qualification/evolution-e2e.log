@@ -1,0 +1,5 @@
+rejected a2f9acb2b35a49aa8b490c385f16cc33c7482e4a2e8580fb12e65a8c5e9e8169
+REPLAY MATCH a2f9acb2b35a49aa8b490c385f16cc33c7482e4a2e8580fb12e65a8c5e9e8169
+mkdir /tmp/tmp.xWm6MqXYsg/evidence: file exists
+replay mismatch: evidence, engine, data or plan differs
+Evolution process E2E: run, replay, overwrite rejection, tamper rejection PASS

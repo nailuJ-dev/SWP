@@ -1,0 +1,27 @@
+[package]
+name = "swp-persistence-postgres"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+uuid.workspace = true
+swp-core-types = { path = "../core-types" }
+swp-world-state = { path = "../world-state" }
+
+swp-ingestion = { path = "../ingestion" }
+swp-knowledge = { path = "../knowledge" }
+
+swp-assurance = { path = "../assurance" }
+
+swp-context-agent = { path = "../context-agent" }
+
+[dev-dependencies]
+swp-agent-runtime = { path = "../agent-runtime" }
+swp-confidence = { path = "../confidence" }
+swp-policy = { path = "../policy" }

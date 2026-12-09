@@ -1,0 +1,7 @@
+{
+  "Schema": "SWP-trusted-research-v1",
+  "AuthorizationSHA": "ae2445a334b92fc9d0958dc360120b424b3ec39f058d2f954f2b927d66ffabdc",
+  "Status": "graded_public_research_only",
+  "GradeSHA": "6ec9429039d691ae4d0623f76d0ef2101ff631d0d7d14fc49a63bc31df3074b4",
+  "Signature": "c3db7de94d57618eee44bd9bb8fd10d3b56ed8704388fc1daed40dbf41df37ed9f34ff68baf0cd562744f2e8004da16e1a8489702fc4370ce31b13754c462602"
+}

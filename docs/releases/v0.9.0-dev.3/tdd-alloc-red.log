@@ -1,0 +1,7 @@
+--- FAIL: TestForecastAllocationsAndInputIntegrity (0.00s)
+    advanced_test.go:174: median: 1 allocations
+    advanced_test.go:174: robust_drift: 1 allocations
+    advanced_test.go:174: holt_winters: 1 allocations
+FAIL
+exit status 1
+FAIL	swp/evolution-fabric	0.003s

@@ -1,0 +1,14 @@
+=== RUN   TestNormalizeUSGS
+--- PASS: TestNormalizeUSGS (0.00s)
+=== RUN   TestNormalizeEONET
+--- PASS: TestNormalizeEONET (0.00s)
+=== RUN   TestRejectInvalidAndUnknown
+--- PASS: TestRejectInvalidAndUnknown (0.00s)
+=== RUN   TestNoRedirectAndNoCredentialsToProvider
+--- PASS: TestNoRedirectAndNoCredentialsToProvider (0.00s)
+=== RUN   TestBoundedRead
+--- PASS: TestBoundedRead (0.30s)
+=== RUN   TestPullToPushE2E
+--- PASS: TestPullToPushE2E (0.00s)
+PASS
+ok  	swp/publicfeeds	1.320s

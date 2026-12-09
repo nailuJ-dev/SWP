@@ -1,0 +1,132 @@
+test_expected_panic_passes (test_startup_rejection.StartupRejectionTests.test_expected_panic_passes) ... FAIL
+test_signal_rejected (test_startup_rejection.StartupRejectionTests.test_signal_rejected) ... FAIL
+test_stdout_alone_is_not_a_panic_diagnostic (test_startup_rejection.StartupRejectionTests.test_stdout_alone_is_not_a_panic_diagnostic) ... FAIL
+test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) ... 
+  test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) (status=0) ... FAIL
+  test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) (status=1) ... FAIL
+  test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) (status=126) ... FAIL
+  test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) (status=127) ... FAIL
+test_timeout_and_missing_executable_rejected (test_startup_rejection.StartupRejectionTests.test_timeout_and_missing_executable_rejected) ... FAIL
+test_unrelated_failure_rejected (test_startup_rejection.StartupRejectionTests.test_unrelated_failure_rejected) ... FAIL
+
+======================================================================
+FAIL: test_expected_panic_passes (test_startup_rejection.StartupRejectionTests.test_expected_panic_passes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 24, in test_expected_panic_passes
+    status, log = self.run_case(f'import sys; print({DIAGNOSTIC!r}, file=sys.stderr); sys.exit(101)')
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 20, in run_case
+    self.assertTrue(log.is_file(), result.stderr)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : /opt/pyvenv/bin/python3: can't open file '/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/e2e/expect_startup_rejection.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_signal_rejected (test_startup_rejection.StartupRejectionTests.test_signal_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 42, in test_signal_rejected
+    self.assertNotEqual(self.run_case(f'import os, signal, sys; print({DIAGNOSTIC!r}, file=sys.stderr); os.kill(os.getpid(), signal.SIGTERM)')[0], 0)
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 20, in run_case
+    self.assertTrue(log.is_file(), result.stderr)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : /opt/pyvenv/bin/python3: can't open file '/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/e2e/expect_startup_rejection.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_stdout_alone_is_not_a_panic_diagnostic (test_startup_rejection.StartupRejectionTests.test_stdout_alone_is_not_a_panic_diagnostic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 45, in test_stdout_alone_is_not_a_panic_diagnostic
+    self.assertNotEqual(self.run_case(f'print({DIAGNOSTIC!r}); raise SystemExit(101)')[0], 0)
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 20, in run_case
+    self.assertTrue(log.is_file(), result.stderr)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : /opt/pyvenv/bin/python3: can't open file '/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/e2e/expect_startup_rejection.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) (status=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 35, in test_success_and_wrong_exit_rejected_even_with_diagnostic
+    self.assertNotEqual(self.run_case(f'import sys; print({DIAGNOSTIC!r}, file=sys.stderr); sys.exit({status})')[0], 0)
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 20, in run_case
+    self.assertTrue(log.is_file(), result.stderr)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : /opt/pyvenv/bin/python3: can't open file '/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/e2e/expect_startup_rejection.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) (status=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 35, in test_success_and_wrong_exit_rejected_even_with_diagnostic
+    self.assertNotEqual(self.run_case(f'import sys; print({DIAGNOSTIC!r}, file=sys.stderr); sys.exit({status})')[0], 0)
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 20, in run_case
+    self.assertTrue(log.is_file(), result.stderr)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : /opt/pyvenv/bin/python3: can't open file '/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/e2e/expect_startup_rejection.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) (status=126)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 35, in test_success_and_wrong_exit_rejected_even_with_diagnostic
+    self.assertNotEqual(self.run_case(f'import sys; print({DIAGNOSTIC!r}, file=sys.stderr); sys.exit({status})')[0], 0)
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 20, in run_case
+    self.assertTrue(log.is_file(), result.stderr)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : /opt/pyvenv/bin/python3: can't open file '/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/e2e/expect_startup_rejection.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_success_and_wrong_exit_rejected_even_with_diagnostic (test_startup_rejection.StartupRejectionTests.test_success_and_wrong_exit_rejected_even_with_diagnostic) (status=127)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 35, in test_success_and_wrong_exit_rejected_even_with_diagnostic
+    self.assertNotEqual(self.run_case(f'import sys; print({DIAGNOSTIC!r}, file=sys.stderr); sys.exit({status})')[0], 0)
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 20, in run_case
+    self.assertTrue(log.is_file(), result.stderr)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : /opt/pyvenv/bin/python3: can't open file '/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/e2e/expect_startup_rejection.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_timeout_and_missing_executable_rejected (test_startup_rejection.StartupRejectionTests.test_timeout_and_missing_executable_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 38, in test_timeout_and_missing_executable_rejected
+    self.assertNotEqual(self.run_case('import time; time.sleep(3)', timeout='0.1')[0], 0)
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 20, in run_case
+    self.assertTrue(log.is_file(), result.stderr)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : /opt/pyvenv/bin/python3: can't open file '/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/e2e/expect_startup_rejection.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_unrelated_failure_rejected (test_startup_rejection.StartupRejectionTests.test_unrelated_failure_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 29, in test_unrelated_failure_rejected
+    self.assertNotEqual(self.run_case('raise SystemExit(1)')[0], 0)
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/contracts/test_startup_rejection.py", line 20, in run_case
+    self.assertTrue(log.is_file(), result.stderr)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : /opt/pyvenv/bin/python3: can't open file '/mnt/data/work/sovereign-world-platform-v0.9.0-rc.1-pre.2/tests/e2e/expect_startup_rejection.py': [Errno 2] No such file or directory
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 7.279s
+
+FAILED (failures=9)

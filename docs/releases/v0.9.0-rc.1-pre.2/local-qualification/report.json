@@ -1,0 +1,207 @@
+{
+  "schema": "SWP-local-qualification-v1",
+  "checks": [
+    {
+      "id": "contracts",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/contracts",
+        "-v"
+      ],
+      "cwd": ".",
+      "log": "contracts.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 8.015
+    },
+    {
+      "id": "structure",
+      "command": [
+        "python3",
+        "scripts/verify.py"
+      ],
+      "cwd": ".",
+      "log": "structure.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 0.722
+    },
+    {
+      "id": "frontend-parsers",
+      "command": [
+        "node",
+        "--test",
+        "web/tests/research-catalog.test.mjs",
+        "web/tests/research-review.test.mjs"
+      ],
+      "cwd": ".",
+      "log": "frontend-parsers.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 0.166
+    },
+    {
+      "id": "research-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-count=1",
+        "./..."
+      ],
+      "cwd": "research/evolution-fabric",
+      "log": "research-race.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 6.314
+    },
+    {
+      "id": "research-vet",
+      "command": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "cwd": "research/evolution-fabric",
+      "log": "research-vet.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 0.174
+    },
+    {
+      "id": "connector-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-count=1",
+        "./..."
+      ],
+      "cwd": "connectors/publicfeeds",
+      "log": "connector-race.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 1.83
+    },
+    {
+      "id": "connector-vet",
+      "command": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "cwd": "connectors/publicfeeds",
+      "log": "connector-vet.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 0.169
+    },
+    {
+      "id": "environment-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-count=1",
+        "./..."
+      ],
+      "cwd": "services/environment-models",
+      "log": "environment-race.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 2.129
+    },
+    {
+      "id": "environment-vet",
+      "command": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "cwd": "services/environment-models",
+      "log": "environment-vet.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 0.169
+    },
+    {
+      "id": "evolution-e2e",
+      "command": [
+        "bash",
+        "tests/e2e/run_evolution.sh"
+      ],
+      "cwd": ".",
+      "log": "evolution-e2e.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 1.328
+    },
+    {
+      "id": "scientific-e2e",
+      "command": [
+        "bash",
+        "tests/e2e/run_qualification.sh"
+      ],
+      "cwd": ".",
+      "log": "scientific-e2e.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 3.294
+    },
+    {
+      "id": "trusted-e2e",
+      "command": [
+        "bash",
+        "tests/e2e/run_trusted.sh"
+      ],
+      "cwd": ".",
+      "log": "trusted-e2e.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 2.281
+    },
+    {
+      "id": "catalogue-e2e",
+      "command": [
+        "bash",
+        "tests/e2e/run_review.sh"
+      ],
+      "cwd": ".",
+      "log": "catalogue-e2e.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 4.038
+    },
+    {
+      "id": "environment-e2e",
+      "command": [
+        "bash",
+        "tests/e2e/run_model_worker.sh"
+      ],
+      "cwd": ".",
+      "log": "environment-e2e.log",
+      "status": "pass",
+      "exit_code": 0,
+      "seconds": 2.232
+    }
+  ],
+  "lockfiles_present": {
+    "Cargo.lock": false,
+    "web/package-lock.json": false
+  },
+  "not_executed_by_runner": [
+    "Rust build/test/fmt/clippy",
+    "PostGIS and migrations",
+    "React build and browser E2E",
+    "Docker isolation and image",
+    "dependency vulnerability audit",
+    "GitHub aggregate gate"
+  ],
+  "local_checks_passed": true,
+  "technical_gates_passed": false,
+  "production_release_authorized": false
+}

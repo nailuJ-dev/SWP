@@ -1,0 +1,21 @@
+[package]
+name = "swp-replay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+swp-core-types = { path = "../core-types" }
+swp-world-state = { path = "../world-state" }
+swp-map-agent = { path = "../map-agent" }
+
+[dev-dependencies]
+tokio.workspace = true
+uuid.workspace = true

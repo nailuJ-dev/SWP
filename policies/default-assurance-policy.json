@@ -1,0 +1,11 @@
+{
+  "version": "2026-09-08.v1",
+  "default_effect": "deny",
+  "rules": [
+    {"id":"critical-human-gate","priority":500,"risk_at_least":"critical","effect":"require_human"},
+    {"id":"mutate-human-gate","priority":400,"risk_at_least":"mutate","effect":"require_human"},
+    {"id":"export-human-gate","priority":300,"risk_at_least":"export","effect":"require_human"},
+    {"id":"analysis-permit","priority":200,"risk_at_least":"analyze","effect":"permit"},
+    {"id":"read-permit","priority":100,"risk_at_least":"read","effect":"permit"}
+  ]
+}

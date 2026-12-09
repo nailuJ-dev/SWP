@@ -1,0 +1,14 @@
+# swp/evolution-fabric [swp/evolution-fabric.test]
+./engine_test.go:3:43: undefined: Dataset
+./engine_test.go:4:77: undefined: predict
+./engine_test.go:4:85: undefined: Genome
+./engine_test.go:4:147: undefined: predict
+./engine_test.go:4:155: undefined: Genome
+./engine_test.go:5:102: undefined: DefaultPlan
+./engine_test.go:5:122: undefined: Run
+./engine_test.go:6:82: undefined: DefaultPlan
+./engine_test.go:6:120: undefined: Run
+./engine_test.go:6:183: undefined: DefaultPlan
+./engine_test.go:6:183: too many errors
+FAIL	swp/evolution-fabric [build failed]
+FAIL
