@@ -68,7 +68,10 @@ impl Snapshot {
             || document.models.len() > 64
             || document.nodes.len() > 512
             || document.edges.len() > 512
-            || document.models.iter().any(|m| m["State"] != "research_only")
+            || document
+                .models
+                .iter()
+                .any(|m| m["State"] != "research_only")
         {
             return Err("invalid catalogue scope, capacity or state");
         }
@@ -83,7 +86,10 @@ impl Snapshot {
                 || sequence == 0
                 || field(r, "Scope")? != scope
                 || field(r, "State")? != "champion_retained"
-                || !matches!(field(r, "Decision")?, "reject" | "defer" | "request_research")
+                || !matches!(
+                    field(r, "Decision")?,
+                    "reject" | "defer" | "request_research"
+                )
                 || !digest(field(r, "Reviewer")?)
                 || !digest(field(r, "FrozenSHA")?)
                 || !slots.insert((policy, sequence))
@@ -100,12 +106,18 @@ impl Snapshot {
     }
 
     pub fn from_file(path: &Path, pin: &str, scope: &str) -> Result<Self, &'static str> {
-        let meta = path.symlink_metadata().map_err(|_| "catalogue unavailable")?;
+        let meta = path
+            .symlink_metadata()
+            .map_err(|_| "catalogue unavailable")?;
         if !meta.is_file() || meta.len() > MAX_BYTES as u64 {
             return Err("catalogue must be a bounded regular file");
         }
         let file = File::open(path).map_err(|_| "catalogue unavailable")?;
-        if !file.metadata().map_err(|_| "catalogue unavailable")?.is_file() {
+        if !file
+            .metadata()
+            .map_err(|_| "catalogue unavailable")?
+            .is_file()
+        {
             return Err("catalogue must be regular");
         }
         let mut bytes = Vec::new();
@@ -157,7 +169,10 @@ pub async fn admit(
         return Err("expected head does not match snapshot predecessor");
     }
     let tenant = &snapshot.document.scope;
-    let mut tx = pool.begin().await.map_err(|_| "catalogue transaction failed")?;
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|_| "catalogue transaction failed")?;
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('swp-catalogue:' || $1,0))")
         .bind(tenant)
         .execute(&mut *tx)
@@ -171,8 +186,12 @@ pub async fn admit(
     let parent = match head {
         Some(row) => {
             let pin: String = row.try_get("sha256").map_err(|_| "invalid head digest")?;
-            let bytes: Vec<u8> = row.try_get("sealed_bytes").map_err(|_| "invalid head bytes")?;
-            let generation: i32 = row.try_get("generation").map_err(|_| "invalid head generation")?;
+            let bytes: Vec<u8> = row
+                .try_get("sealed_bytes")
+                .map_err(|_| "invalid head bytes")?;
+            let generation: i32 = row
+                .try_get("generation")
+                .map_err(|_| "invalid head generation")?;
             let current = Snapshot::parse(bytes, &pin, tenant)?;
             if generation != current.generation() {
                 return Err("catalogue head generation mismatch");
@@ -215,24 +234,22 @@ pub async fn admit(
             return Err("catalogue head conflict");
         }
     } else {
-        sqlx::query("INSERT INTO research_catalogue_heads(tenant_id,sha256,generation) VALUES($1,$2,$3)")
-            .bind(tenant)
-            .bind(&snapshot.pin)
-            .bind(snapshot.generation())
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| "catalogue genesis failed")?;
+        sqlx::query(
+            "INSERT INTO research_catalogue_heads(tenant_id,sha256,generation) VALUES($1,$2,$3)",
+        )
+        .bind(tenant)
+        .bind(&snapshot.pin)
+        .bind(snapshot.generation())
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| "catalogue genesis failed")?;
     }
     tx.commit().await.map_err(|_| "catalogue commit failed")?;
     Ok(Admission::Advanced)
 }
 
 /// Read only an independently pinned current head. Stale or missing pins fail closed.
-pub async fn read_head(
-    pool: &PgPool,
-    tenant: &str,
-    pin: &str,
-) -> Result<Snapshot, &'static str> {
+pub async fn read_head(pool: &PgPool, tenant: &str, pin: &str) -> Result<Snapshot, &'static str> {
     if !safe_id(tenant) || !digest(pin) {
         return Err("invalid catalogue scope or pin");
     }
@@ -243,8 +260,12 @@ pub async fn read_head(
         .await
         .map_err(|_| "catalogue head read failed")?
         .ok_or("catalogue head missing or stale")?;
-    let bytes: Vec<u8> = row.try_get("sealed_bytes").map_err(|_| "invalid head bytes")?;
-    let generation: i32 = row.try_get("generation").map_err(|_| "invalid head generation")?;
+    let bytes: Vec<u8> = row
+        .try_get("sealed_bytes")
+        .map_err(|_| "invalid head bytes")?;
+    let generation: i32 = row
+        .try_get("generation")
+        .map_err(|_| "invalid head generation")?;
     let snapshot = Snapshot::parse(bytes, pin, tenant)?;
     if generation != snapshot.generation() {
         return Err("catalogue head generation mismatch");

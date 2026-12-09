@@ -278,12 +278,10 @@ async fn main() {
 
     let models =
         models::ModelGateway::from_env().expect("valid optional model worker configuration");
-    let research_catalogue = research_catalog::ResearchCatalogue::from_configuration(
-        auth.scope(),
-        catalogue_pool,
-    )
-    .await
-    .expect("valid optional research catalogue configuration");
+    let research_catalogue =
+        research_catalog::ResearchCatalogue::from_configuration(auth.scope(), catalogue_pool)
+            .await
+            .expect("valid optional research catalogue configuration");
     let app = Router::new()
         .route(
             "/healthz",

@@ -8,10 +8,10 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
-use sqlx::PgPool;
-use swp_api::catalogue_store;
 use sha2::{Digest, Sha256};
+use sqlx::PgPool;
 use std::{env, fs::File, io::Read, path::Path, sync::Arc};
+use swp_api::catalogue_store;
 
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 #[derive(Deserialize)]
@@ -146,16 +146,17 @@ pub async fn get_catalogue(
     let bytes = if let Some((pool, pin)) = &c.database {
         catalogue_store::read_head(pool, &c.scope, pin)
             .await
-            .map_err(|_| (StatusCode::SERVICE_UNAVAILABLE, "catalogue head unavailable or stale".into()))?
+            .map_err(|_| {
+                (
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "catalogue head unavailable or stale".into(),
+                )
+            })?
             .into_bytes()
     } else {
         c.bytes.as_ref().clone()
     };
-    Ok((
-        [(header::CONTENT_TYPE, "application/json")],
-        bytes,
-    )
-        .into_response())
+    Ok(([(header::CONTENT_TYPE, "application/json")], bytes).into_response())
 }
 #[cfg(test)]
 mod tests {

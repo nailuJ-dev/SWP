@@ -15,8 +15,7 @@ async fn run() -> Result<(), &'static str> {
     let tenant = env::var("SWP_CELL_TENANT").map_err(|_| "explicit tenant required")?;
     let path = env::var("SWP_CATALOGUE_IMPORT_PATH").map_err(|_| "snapshot path required")?;
     let pin = env::var("SWP_CATALOGUE_IMPORT_SHA256").map_err(|_| "independent pin required")?;
-    let expected =
-        env::var("SWP_CATALOGUE_EXPECTED_HEAD").map_err(|_| "expected head required")?;
+    let expected = env::var("SWP_CATALOGUE_EXPECTED_HEAD").map_err(|_| "expected head required")?;
     let snapshot = Snapshot::from_file(Path::new(&path), &pin, &tenant)?;
     let url = env::var("SWP_CATALOGUE_ADMIN_DATABASE_URL")
         .map_err(|_| "operator database credential required")?;
