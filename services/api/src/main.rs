@@ -28,7 +28,7 @@ use swp_geodsl::Bbox;
 use swp_ingestion::{ingest_geojson, MemorySourceRegistry, SourceRecord, SourceRegistry};
 use swp_knowledge::{
     prepare_text_document, ChunkingPolicy, EvidenceLink, KnowledgeRepository,
-    MemoryKnowledgeRepository,
+    MemoryKnowledgeRepository, TextDocumentInput,
 };
 use swp_map_agent::{MapAgent, MapAgentError};
 use swp_persistence_postgres::{
@@ -499,14 +499,16 @@ async fn put_document(
         }
     }
     let prepared = prepare_text_document(
-        tenant_id.clone(),
-        source_id,
-        req.title,
-        req.media_type,
-        req.classification,
-        &req.text,
-        req.metadata,
-        Utc::now(),
+        TextDocumentInput {
+            tenant: tenant_id.clone(),
+            source: source_id,
+            title: req.title,
+            media_type: req.media_type,
+            classification: req.classification,
+            text: &req.text,
+            metadata: req.metadata,
+            now: Utc::now(),
+        },
         &ChunkingPolicy::default(),
     )
     .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;

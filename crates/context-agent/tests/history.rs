@@ -7,7 +7,7 @@ use swp_context_agent::{
 use swp_core_types::{BitemporalWindow, EntityId, EpistemicStatus, SourceId, TenantId};
 use swp_knowledge::{
     prepare_text_document, ChunkingPolicy, EvidenceLink, KnowledgeRepository,
-    MemoryKnowledgeRepository,
+    MemoryKnowledgeRepository, TextDocumentInput,
 };
 use swp_world_state::{MemoryWorldRepository, Point, WorldEntityRevision, WorldRepository};
 use uuid::Uuid;
@@ -45,14 +45,16 @@ async fn historical_snapshot_excludes_late_documents_and_replays_without_reposit
     ] {
         let at = t + Duration::hours(i);
         let prepared = prepare_text_document(
-            tenant.clone(),
-            SourceId("docs".into()),
-            format!("manual-{i}"),
-            "text/plain".into(),
-            "internal".into(),
-            text,
-            json!({}),
-            at,
+            TextDocumentInput {
+                tenant: tenant.clone(),
+                source: SourceId("docs".into()),
+                title: format!("manual-{i}"),
+                media_type: "text/plain".into(),
+                classification: "internal".into(),
+                text,
+                metadata: json!({}),
+                now: at,
+            },
             &ChunkingPolicy::default(),
         )
         .unwrap();

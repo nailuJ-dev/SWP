@@ -325,17 +325,32 @@ pub struct IngestedDocument {
     pub chunks: Vec<Chunk>,
     pub edges: Vec<KnowledgeEdge>,
 }
+#[derive(Debug, Clone)]
+pub struct TextDocumentInput<'a> {
+    pub tenant: TenantId,
+    pub source: SourceId,
+    pub title: String,
+    pub media_type: String,
+    pub classification: String,
+    pub text: &'a str,
+    pub metadata: Value,
+    pub now: DateTime<Utc>,
+}
+
 pub fn prepare_text_document(
-    tenant: TenantId,
-    source: SourceId,
-    title: String,
-    media_type: String,
-    classification: String,
-    text: &str,
-    metadata: Value,
-    now: DateTime<Utc>,
+    input: TextDocumentInput<'_>,
     policy: &ChunkingPolicy,
 ) -> Result<IngestedDocument, KnowledgeError> {
+    let TextDocumentInput {
+        tenant,
+        source,
+        title,
+        media_type,
+        classification,
+        text,
+        metadata,
+        now,
+    } = input;
     if !matches!(media_type.as_str(), "text/plain" | "text/markdown") {
         return Err(KnowledgeError::Invalid("v0.3 deterministic core accepts text/plain or text/markdown; other formats require an approved extractor adapter".into()));
     }
@@ -401,16 +416,42 @@ mod tests {
         )
     }
     #[test]
+    fn document_identity_is_independent_of_ingestion_time() {
+        let input = TextDocumentInput {
+            tenant: TenantId("t".into()),
+            source: SourceId("s".into()),
+            title: "manual".into(),
+            media_type: "text/plain".into(),
+            classification: "internal".into(),
+            text: "Pump P104 requires filter F2.",
+            metadata: json!({"revision": 1}),
+            now: Utc::now(),
+        };
+        let policy = ChunkingPolicy::default();
+        let first = prepare_text_document(input.clone(), &policy).unwrap();
+        let mut later = input;
+        later.now += chrono::Duration::seconds(1);
+        let second = prepare_text_document(later, &policy).unwrap();
+        assert_eq!(first.document.document_id, second.document.document_id);
+        assert_eq!(first.document.sha256, second.document.sha256);
+        assert_eq!(first.chunks, second.chunks);
+        assert_eq!(first.edges, second.edges);
+        assert_ne!(first.document.ingested_at, second.document.ingested_at);
+    }
+
+    #[test]
     fn unsupported_binary_media_type_requires_adapter() {
         let r = prepare_text_document(
-            TenantId("t".into()),
-            SourceId("s".into()),
-            "x".into(),
-            "application/pdf".into(),
-            "internal".into(),
-            "pdf",
-            json!({}),
-            Utc::now(),
+            TextDocumentInput {
+                tenant: TenantId("t".into()),
+                source: SourceId("s".into()),
+                title: "x".into(),
+                media_type: "application/pdf".into(),
+                classification: "internal".into(),
+                text: "pdf",
+                metadata: json!({}),
+                now: Utc::now(),
+            },
             &ChunkingPolicy::default(),
         );
         assert!(r.is_err())
