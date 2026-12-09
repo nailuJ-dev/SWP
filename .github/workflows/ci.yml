@@ -147,6 +147,8 @@ jobs:
           wait "$pid" || true
           trap - EXIT
       - name: Transactional catalogue API and operator admission E2E
+        env:
+          SWP_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: bash tests/e2e/run_catalogue_governance.sh
       - name: Rust fmt (release gate)
         if: always()

@@ -120,7 +120,19 @@ psql -X -v ON_ERROR_STOP=1 "$governor_url" -c "INSERT INTO research_revocations(
 stop
 
 # Actual backup and restore, retaining permissions and external pin.
-pg_dump --format=custom --no-owner --file="$root/swp.dump" "$DATABASE_URL"
+# Use client utilities from the same PostgreSQL major version as the server.
+# On GitHub the service container contains the exact matching tools.
+if [[ -n "${SWP_TEST_POSTGRES_CONTAINER:-}" ]]; then
+ docker exec -i "$SWP_TEST_POSTGRES_CONTAINER" pg_dump --version
+ docker exec -i "$SWP_TEST_POSTGRES_CONTAINER" pg_restore --version
+ docker exec -i "$SWP_TEST_POSTGRES_CONTAINER" pg_dump --format=custom --no-owner "$DATABASE_URL" >"$root/swp.dump"
+else
+ server_major=$(scalar "$DATABASE_URL" "SELECT current_setting('server_version_num')::int / 10000")
+ [[ $(pg_dump --version | grep -oE '[0-9]+\.[0-9]+' | head -1 | cut -d. -f1) == "$server_major" ]]
+ [[ $(pg_restore --version | grep -oE '[0-9]+\.[0-9]+' | head -1 | cut -d. -f1) == "$server_major" ]]
+ pg_dump --format=custom --no-owner --file="$root/swp.dump" "$DATABASE_URL"
+fi
+test -s "$root/swp.dump"
 psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "CREATE DATABASE $restore_db"
 restored=$(python3 - "$DATABASE_URL" "$restore_db" <<'PY'
 import sys
@@ -129,7 +141,11 @@ u=urlsplit(sys.argv[1])
 print(urlunsplit((u.scheme,u.netloc,"/"+sys.argv[2],u.query,"")))
 PY
 )
-pg_restore --exit-on-error --no-owner --dbname="$restored" "$root/swp.dump"
+if [[ -n "${SWP_TEST_POSTGRES_CONTAINER:-}" ]]; then
+ docker exec -i "$SWP_TEST_POSTGRES_CONTAINER" pg_restore --exit-on-error --no-owner --dbname="$restored" <"$root/swp.dump"
+else
+ pg_restore --exit-on-error --no-owner --dbname="$restored" "$root/swp.dump"
+fi
 export DATABASE_URL="$restored"
 export SWP_RESEARCH_CATALOG_DB_URL=$(url_for swp_ci_cat_reader fixture-only-reader)
 [[ $(scalar "$SWP_RESEARCH_CATALOG_DB_URL" "SELECT count(*) FROM research_revocations") == 2 ]]
