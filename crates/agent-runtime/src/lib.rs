@@ -51,8 +51,12 @@ impl AgentManifest {
         Self {
             agent_id: "map-agent".into(),
             allowed_tools: ["geo.find_entities", "geo.entity_history", "geo.display"]
-                .into_iter().map(String::from).collect(),
-            capabilities: [Capability::GeoRead, Capability::GeoAnalyze].into_iter().collect(),
+                .into_iter()
+                .map(String::from)
+                .collect(),
+            capabilities: [Capability::GeoRead, Capability::GeoAnalyze]
+                .into_iter()
+                .collect(),
             max_steps: 8,
             max_wall_time_ms: 5_000,
             data_classification: "tenant-policy".into(),
@@ -72,7 +76,11 @@ pub enum AuthorizationError {
     ConfirmationRequired,
 }
 
-pub fn authorize_plan(manifest: &AgentManifest, plan: &ExecutionPlan, confirmed: bool) -> Result<(), AuthorizationError> {
+pub fn authorize_plan(
+    manifest: &AgentManifest,
+    plan: &ExecutionPlan,
+    confirmed: bool,
+) -> Result<(), AuthorizationError> {
     if plan.steps.is_empty() || plan.steps.len() > manifest.max_steps {
         return Err(AuthorizationError::StepBudgetExceeded);
     }
@@ -81,10 +89,16 @@ pub fn authorize_plan(manifest: &AgentManifest, plan: &ExecutionPlan, confirmed:
             return Err(AuthorizationError::ToolNotAllowed(step.tool_id.clone()));
         }
         if !manifest.capabilities.contains(&step.required_capability) {
-            return Err(AuthorizationError::CapabilityDenied(step.required_capability));
+            return Err(AuthorizationError::CapabilityDenied(
+                step.required_capability,
+            ));
         }
     }
-    if (plan.confirmation_required || confirmation_required(plan.risk) || plan.steps.iter().any(|s| confirmation_required(s.risk))) && !confirmed {
+    if (plan.confirmation_required
+        || confirmation_required(plan.risk)
+        || plan.steps.iter().any(|s| confirmation_required(s.risk)))
+        && !confirmed
+    {
         return Err(AuthorizationError::ConfirmationRequired);
     }
     Ok(())
@@ -101,8 +115,19 @@ mod tests {
     #[test]
     fn unknown_tool_is_denied() {
         let manifest = AgentManifest::map_agent_default();
-        let plan = ExecutionPlan { steps: vec![PlanStep { tool_id: "unknown".into(), required_capability: Capability::GeoRead, risk: RiskClass::Read }], risk: RiskClass::Read, confirmation_required: false };
-        assert_eq!(authorize_plan(&manifest, &plan, false), Err(AuthorizationError::ToolNotAllowed("unknown".into())));
+        let plan = ExecutionPlan {
+            steps: vec![PlanStep {
+                tool_id: "unknown".into(),
+                required_capability: Capability::GeoRead,
+                risk: RiskClass::Read,
+            }],
+            risk: RiskClass::Read,
+            confirmation_required: false,
+        };
+        assert_eq!(
+            authorize_plan(&manifest, &plan, false),
+            Err(AuthorizationError::ToolNotAllowed("unknown".into()))
+        );
     }
 
     #[test]
