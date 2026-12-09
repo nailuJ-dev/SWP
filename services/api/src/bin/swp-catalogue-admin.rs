@@ -24,6 +24,14 @@ async fn run() -> Result<(), &'static str> {
         .connect(&url)
         .await
         .map_err(|_| "operator database connection failed")?;
+    let allowed: bool = sqlx::query_scalar("SELECT public.swp_catalogue_identity($1,'admitter')")
+        .bind(&tenant)
+        .fetch_one(&pool)
+        .await
+        .map_err(|_| "catalogue admission identity denied")?;
+    if !allowed {
+        return Err("catalogue admission identity denied");
+    }
     let outcome = admit(&pool, &snapshot, &expected).await?;
     println!("CATALOGUE {outcome:?} {pin}");
     Ok(())

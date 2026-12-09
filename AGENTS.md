@@ -93,3 +93,7 @@ Never claim a test/build was run unless it was actually run.
 ## RC2 governance invariants
 - Registry projection and snapshot/head admission are atomic. Preserve exact immutable review and candidate identity. Research-only records cannot be promoted or loaded as executable models.
 - Prospective reviewer/policy revocation uses the same tenant lock as admission. Historical evidence remains available but is not current authorization. Governed DB access uses separate session login identities and RLS; no caller-controlled tenant GUC. Independent Go verification remains mandatory. Run the complete catalogue governance E2E, including restricted logins and actual backup/restore. See ADR-0015.
+
+## RC2 model evidence invariants
+- Independent engine and capture digests, authenticated same-binary replay and explicit operator association to an existing tenant-scoped bitemporal revision are required. No physical World State mutation, automatic association, promotion, calibration or private input disclosure.
+- Model evidence is append-only, separate from observations and legacy replay envelopes. Enforce server link time and typed estimate/prediction/evaluation status. A distinct restricted login invokes the bounded SQL function. Catalogue DB mode requires a dedicated reader URL and exact scoped identity; no owner fallback. See ADR-0016 and run model evidence and governance E2E.

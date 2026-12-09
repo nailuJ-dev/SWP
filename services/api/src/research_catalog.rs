@@ -85,24 +85,35 @@ impl ResearchCatalogue {
         pool: Option<PgPool>,
     ) -> Result<Option<Self>, &'static str> {
         match env::var("SWP_RESEARCH_CATALOG_DB_SHA256") {
-            Err(env::VarError::NotPresent) => Self::from_env(scope),
+            Err(env::VarError::NotPresent) => {
+                if env::var_os("SWP_RESEARCH_CATALOG_DB_URL").is_some() {
+                    return Err("catalogue reader URL requires independent pin");
+                }
+                Self::from_env(scope)
+            }
             Ok(pin) => {
                 if env::var_os("SWP_RESEARCH_CATALOG_PATH").is_some()
                     || env::var_os("SWP_RESEARCH_CATALOG_SHA256").is_some()
                 {
                     return Err("file and database catalogue modes are mutually exclusive");
                 }
-                let pool = pool.ok_or("database catalogue requires postgres backend")?;
-                let pool = match env::var("SWP_RESEARCH_CATALOG_DB_URL") {
-                    Ok(url) => PgPoolOptions::new()
-                        .max_connections(4)
-                        .acquire_timeout(std::time::Duration::from_secs(5))
-                        .connect(&url)
-                        .await
-                        .map_err(|_| "catalogue reader database connection failed")?,
-                    Err(env::VarError::NotPresent) => pool,
-                    Err(_) => return Err("invalid catalogue reader configuration"),
-                };
+                pool.ok_or("database catalogue requires postgres backend")?;
+                let url = env::var("SWP_RESEARCH_CATALOG_DB_URL")
+                    .map_err(|_| "explicit catalogue reader URL required")?;
+                let pool = PgPoolOptions::new()
+                    .max_connections(4)
+                    .acquire_timeout(std::time::Duration::from_secs(5))
+                    .connect(&url)
+                    .await
+                    .map_err(|_| "catalogue reader database connection failed")?;
+                let allowed: bool = sqlx::query_scalar("SELECT public.swp_catalogue_identity($1,'reader')")
+                    .bind(scope)
+                    .fetch_one(&pool)
+                    .await
+                    .map_err(|_| "catalogue reader identity denied")?;
+                if !allowed {
+                    return Err("catalogue reader identity denied");
+                }
                 let snapshot = catalogue_store::read_head(&pool, scope, &pin).await?;
                 let mut catalogue = Self::parse(snapshot.into_bytes(), &pin, scope)?;
                 catalogue.database = Some((pool, pin));

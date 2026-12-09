@@ -1,5 +1,6 @@
 mod auth;
 mod models;
+mod model_evidence;
 mod research_catalog;
 use axum::{
     extract::{DefaultBodyLimit, Path, Query, State},
@@ -54,6 +55,7 @@ type StorageRepositories = (
 #[derive(Clone)]
 struct AppState {
     models: Option<models::ModelGateway>,
+    model_evidence: Option<model_evidence::EvidenceStore>,
     research_catalogue: Option<research_catalog::ResearchCatalogue>,
     world: Arc<dyn WorldRepository>,
     registry: Arc<dyn SourceRegistry>,
@@ -278,6 +280,9 @@ async fn main() {
 
     let models =
         models::ModelGateway::from_env().expect("valid optional model worker configuration");
+    let model_evidence = model_evidence::EvidenceStore::from_env(
+        auth.scope(), catalogue_pool.is_some(), models.is_some(),
+    ).await.expect("valid optional model evidence configuration");
     let research_catalogue =
         research_catalog::ResearchCatalogue::from_configuration(auth.scope(), catalogue_pool)
             .await
@@ -297,6 +302,8 @@ async fn main() {
             get(research_catalog::get_registry),
         )
         .route("/api/v1/models/infer", post(models::infer))
+        .route("/api/v1/models/captures/{id}/evidence", post(model_evidence::link))
+        .route("/api/v1/world/entities/{id}/model-evidence", get(model_evidence::list))
         .route("/api/v1/models/captures/{id}/replay", post(models::replay))
         .route(
             "/api/v1/models/captures/{id}/evaluate",
@@ -332,6 +339,7 @@ async fn main() {
         .route("/api/v1/voice/intent", post(voice_intent))
         .with_state(AppState {
             models,
+            model_evidence,
             research_catalogue,
             world,
             registry,

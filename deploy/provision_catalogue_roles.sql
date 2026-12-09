@@ -12,6 +12,7 @@ INSERT INTO research_catalogue_access(login_role,tenant_id,capability) VALUES
     (:'reader',:'tenant','reader'),(:'admitter',:'tenant','admitter'),(:'governor',:'tenant','governor');
 GRANT USAGE ON SCHEMA public TO :"reader", :"admitter", :"governor";
 GRANT EXECUTE ON FUNCTION swp_catalogue_allowed(text,text) TO :"reader", :"admitter", :"governor";
+GRANT EXECUTE ON FUNCTION swp_catalogue_identity(text,text) TO :"reader", :"admitter", :"governor";
 GRANT SELECT ON research_catalogue_snapshots,research_catalogue_heads,research_model_versions,research_model_reviews,research_revocations TO :"reader", :"admitter", :"governor";
 GRANT INSERT ON research_catalogue_snapshots,research_catalogue_heads TO :"admitter";
 GRANT UPDATE (sha256,generation) ON research_catalogue_heads TO :"admitter";

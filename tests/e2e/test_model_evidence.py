@@ -1,0 +1,74 @@
+"""Real API/worker/PostGIS evidence link regression. No synthetic HTTP server."""
+import json
+import os
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlencode
+from test_http import call, READ, WRITE
+from test_models import fixture
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+class ModelEvidence(unittest.TestCase):
+    def test_graph(self):
+        artifact = Path(os.environ["SWP_EVIDENCE_FIXTURE"])
+        if os.environ.get("SWP_EVIDENCE_RESTART") == "1":
+            saved = json.loads(artifact.read_text())
+            code, data = call(saved["url"] + "?" + urlencode({"known_at": now()}))
+            self.assertEqual(code, 200)
+            self.assertEqual(data["links"], saved["links"])
+            return
+        source = {"id":"model-evidence-fixture","name":"civil water gauge","kind":"sensor","classification":"internal"}
+        self.assertEqual(call("/api/v1/sources", source, WRITE)[0], 200)
+        at = "2025-01-01T00:00:00Z"
+        batch = {"source_id":source["id"],"observed_at":at,"data":{"type":"FeatureCollection","features":[
+            {"type":"Feature","id":"gauge","geometry":{"type":"Point","coordinates":[1,2]},
+             "properties":{"entity_type":"water_gauge","value":12}}]}}
+        code, result = call("/api/v1/ingest/geojson",batch,WRITE)
+        self.assertEqual(code,200)
+        entity = result["entity_ids"][0]
+        known = now()
+        path = "/api/v1/world/entities/" + entity
+        query = "?" + urlencode({"valid_at":at,"known_at":known})
+        code, before = call(path + query)
+        self.assertEqual(code,200)
+        revision = before["entity"]["revision_id"]
+        code, receipt = call("/api/v1/models/infer",fixture())
+        self.assertEqual(code,200)
+        link = "/api/v1/models/captures/" + receipt["id"] + "/evidence"
+        body = {"entity_id":entity,"revision_id":revision,"valid_at":at,"known_at":known,"capture_sha256":receipt["sha256"]}
+        self.assertEqual(call(link,body,WRITE)[0],403)
+        self.assertEqual(call(link,body,headers={"x-swp-tenant":"other-evidence-cell"})[0],403)
+        self.assertEqual(call(link,{**body,"capture_sha256":"0"*64})[0],409)
+        self.assertEqual(call(link,{**body,"revision_id":"00000000-0000-0000-0000-000000000001"})[0],404)
+        self.assertEqual(call(link,{**body,"known_at":"2099-01-01T00:00:00Z"})[0],400)
+        code, linked = call(link,body)
+        self.assertEqual(code,200)
+        self.assertTrue(linked["inserted"])
+        self.assertEqual(linked["epistemic_status"],"estimated")
+        code, retry = call(link,body)
+        self.assertEqual(code,200)
+        self.assertFalse(retry["inserted"])
+        self.assertEqual(call(link,{**body,"valid_at":"2025-01-01T00:00:01Z"})[0],409)
+        forecast = {"sources":[{"id":"synthetic-history","sha256":"a"*64}],"forecast":{"unit":"degC","start_at":"2020-01-01T00:00:00Z","step_seconds":3600,"horizon_steps":2,"values":list(range(100))}}
+        code, r = call("/api/v1/models/infer",forecast)
+        self.assertEqual(code,200)
+        code, linked = call("/api/v1/models/captures/"+r["id"]+"/evidence",{**body,"capture_sha256":r["sha256"]})
+        self.assertEqual(code,200)
+        self.assertEqual(linked["epistemic_status"],"predicted")
+        url=path+"/model-evidence"
+        self.assertEqual(call(url+"?"+urlencode({"known_at":known}))[1]["links"],[])
+        current=url+"?"+urlencode({"known_at":now()})
+        self.assertEqual(call(current,token=WRITE)[0],403)
+        self.assertEqual(call(current,headers={"x-swp-tenant":"other-evidence-cell"})[0],403)
+        code,data=call(current)
+        self.assertEqual(code,200)
+        self.assertEqual({x["epistemic_status"] for x in data["links"]},{"estimated","predicted"})
+        self.assertTrue(all(x["revision_id"]==revision and x["source_claims_verified"] is False for x in data["links"]))
+        self.assertFalse(data["production_activation_authorized"])
+        self.assertEqual(call(path+query)[1],before)
+        artifact.write_text(json.dumps({"url":url,"links":data["links"]}))
+if __name__=="__main__":
+    unittest.main()

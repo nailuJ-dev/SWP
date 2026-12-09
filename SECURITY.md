@@ -57,3 +57,7 @@ The operator command `swp-catalogue-admin` accepts only trusted, independently v
 ## RC2 governed research registry
 
 See [ADR-0015](docs/adr/ADR-0015-GOVERNED-RESEARCH-REGISTRY.md). Migration 0007 adds catalogue-specific RLS and separate reader/admitter/governor grants, immutable projections, prospective revocation and bounded registry reads. Do not use the development owner fallback outside disposable environments. Historical catalogue bytes do not convey live authorization. The current registry exposes revocation status; all models remain research-only. The schema owner and independent verifier remain trusted. Full application RLS, executable artifact lifecycle and cross-cluster disaster recovery are not established by this slice.
+
+## Governed model evidence and strict catalogue credentials
+
+Migration 0008 removes the implicit catalogue owner fallback and enforces scoped login identities at startup. The model evidence gateway has a distinct restricted PostgreSQL login; it links only replayed, pinned environmental receipts to existing historical revisions, not physical observations. Protect the gateway credential as a trusted service principal; SQL does not independently verify HTTP replay. See [ADR-0016](docs/adr/ADR-0016-MODEL-EVIDENCE.md). No global platform RLS or remote attestation claim.

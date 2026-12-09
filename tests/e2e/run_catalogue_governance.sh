@@ -81,6 +81,10 @@ assert all(r["authorization_revoked"] is (sys.argv[3]=="true") for r in d["revie
 assert all(r["grade_sha"] and r["ledger_head"] for r in d["reviews"])
 PY
 }
+# Explicit reader credentials: owner, wrong role and missing URL all fail closed.
+env -u SWP_RESEARCH_CATALOG_DB_URL python3 tests/e2e/expect_startup_rejection.py --log "$root/no-reader.log" --expected 'valid optional research catalogue configuration: "explicit catalogue reader URL required"' -- "$api"
+SWP_RESEARCH_CATALOG_DB_URL="$DATABASE_URL" python3 tests/e2e/expect_startup_rejection.py --log "$root/owner-reader.log" --expected 'valid optional research catalogue configuration: "catalogue reader identity denied"' -- "$api"
+SWP_RESEARCH_CATALOG_DB_URL="$SWP_CATALOGUE_ADMIN_DATABASE_URL" python3 tests/e2e/expect_startup_rejection.py --log "$root/wrong-reader.log" --expected 'valid optional research catalogue configuration: "catalogue reader identity denied"' -- "$api"
 start
 status 401 "$base/registry"
 status 403 -H "Authorization: Bearer $SWP_INGEST_TOKEN" "$base/registry"

@@ -43,6 +43,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f deploy/migrations/0005_replay_context.sql
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" --single-transaction -f deploy/migrations/0006_research_catalogue.sql
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" --single-transaction -f deploy/migrations/0007_research_governance.sql
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" --single-transaction -f deploy/migrations/0008_model_evidence.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -146,6 +147,8 @@ jobs:
           kill "$pid"
           wait "$pid" || true
           trap - EXIT
+      - name: Model evidence graph E2E
+        run: bash tests/e2e/run_model_evidence.sh
       - name: Transactional catalogue API and operator admission E2E
         env:
           SWP_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
