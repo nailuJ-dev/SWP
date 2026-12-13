@@ -84,3 +84,16 @@ Never claim a test/build was run unless it was actually run.
 ## pre-RC1.2 qualification hardening
 - Browser checks complete genome consistency and semantic graph reference coverage. It does not recompute the canonical Go review hash or verify signatures. Preserve Go verification and independent pins.
 - Run `python3 scripts/qualify_local.py --out /tmp/swp-qualification-new` on a disposable Linux/macOS environment; local pass is not release permission. Missing or unknown CI conclusions block and retain a diagnostic report. Do not waive remote gates.
+
+## RC2 transactional catalogue invariants
+- Independent Go signed-review verification and external snapshot/head pins remain mandatory. No production HTTP write path; administrative admission uses an explicitly supplied operator DB credential.
+- Preserve exact snapshot bytes, tenant scope, unique slots/runs, append-only review history and atomic single-successor CAS. Idempotency is limited to the exact current snapshot and original predecessor. Reject stale, forked or rewritten history.
+- Optional DB read mode checks the independently pinned authoritative head on every GET; stale pin fails closed. Never auto-activate models. Qualify migration 0006, concurrency and real API/CLI E2E on disposable PostGIS. See ADR-0014.
+
+## RC2 governance invariants
+- Registry projection and snapshot/head admission are atomic. Preserve exact immutable review and candidate identity. Research-only records cannot be promoted or loaded as executable models.
+- Prospective reviewer/policy revocation uses the same tenant lock as admission. Historical evidence remains available but is not current authorization. Governed DB access uses separate session login identities and RLS; no caller-controlled tenant GUC. Independent Go verification remains mandatory. Run the complete catalogue governance E2E, including restricted logins and actual backup/restore. See ADR-0015.
+
+## RC2 model evidence invariants
+- Independent engine and capture digests, authenticated same-binary replay and explicit operator association to an existing tenant-scoped bitemporal revision are required. No physical World State mutation, automatic association, promotion, calibration or private input disclosure.
+- Model evidence is append-only, separate from observations and legacy replay envelopes. Enforce server link time and typed estimate/prediction/evaluation status. A distinct restricted login invokes the bounded SQL function. Catalogue DB mode requires a dedicated reader URL and exact scoped identity; no owner fallback. See ADR-0016 and run model evidence and governance E2E.

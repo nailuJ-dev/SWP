@@ -47,7 +47,7 @@ impl ModelGateway {
             slots: Arc::new(tokio::sync::Semaphore::new(4)),
         }))
     }
-    async fn call(
+    pub(crate) async fn call(
         &self,
         headers: &HeaderMap,
         path: &str,
@@ -105,7 +105,7 @@ impl ModelGateway {
         Ok(Json(value))
     }
 }
-fn gateway(s: &AppState) -> Result<&ModelGateway, (StatusCode, &'static str)> {
+pub(crate) fn gateway(s: &AppState) -> Result<&ModelGateway, (StatusCode, &'static str)> {
     s.models
         .as_ref()
         .ok_or((StatusCode::SERVICE_UNAVAILABLE, "local models disabled"))

@@ -30,3 +30,7 @@ See `tests/e2e/test_models.py` and `services/environment-models/models_test.go` 
 ## Research backlog (not implemented)
 
 ONNX/GPU inference with signed artifacts and safe loading, civil remote sensing foundation models, image adapters, labeled environmental datasets, held-out benchmark and calibration, local adaptation, scientific validation, provenance links into Evidence Graph, model lifecycle and promotion gates. No open-vocabulary detector or few-shot learned model is supplied. No autonomous deployment. The existing public feed connectors are unchanged; acquisition-to-model orchestration and raster connectors remain future work.
+
+## RC2 governed evidence links
+
+The optional integration in [ADR-0016](../adr/ADR-0016-MODEL-EVIDENCE.md) adds explicit replay-verified receipt links to historical World State revisions. The worker remains isolated, raw inputs remain in its private archive, and no physical state is updated. This supersedes only the historical statement that the two stores have no links.

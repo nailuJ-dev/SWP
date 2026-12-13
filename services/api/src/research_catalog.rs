@@ -9,7 +9,9 @@ use axum::{
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use sqlx::{postgres::PgPoolOptions, PgPool};
 use std::{env, fs::File, io::Read, path::Path, sync::Arc};
+use swp_api::catalogue_store;
 
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 #[derive(Deserialize)]
@@ -42,6 +44,7 @@ struct ModelRef {
 pub struct ResearchCatalogue {
     scope: String,
     bytes: Arc<Vec<u8>>,
+    database: Option<(PgPool, String)>,
 }
 fn digest(s: &str) -> bool {
     s.len() == 64
@@ -74,9 +77,54 @@ impl ResearchCatalogue {
         Ok(Self {
             scope: scope.to_owned(),
             bytes: Arc::new(bytes),
+            database: None,
         })
     }
-    pub fn from_env(scope: &str) -> Result<Option<Self>, &'static str> {
+    pub async fn from_configuration(
+        scope: &str,
+        pool: Option<PgPool>,
+    ) -> Result<Option<Self>, &'static str> {
+        match env::var("SWP_RESEARCH_CATALOG_DB_SHA256") {
+            Err(env::VarError::NotPresent) => {
+                if env::var_os("SWP_RESEARCH_CATALOG_DB_URL").is_some() {
+                    return Err("catalogue reader URL requires independent pin");
+                }
+                Self::from_env(scope)
+            }
+            Ok(pin) => {
+                if env::var_os("SWP_RESEARCH_CATALOG_PATH").is_some()
+                    || env::var_os("SWP_RESEARCH_CATALOG_SHA256").is_some()
+                {
+                    return Err("file and database catalogue modes are mutually exclusive");
+                }
+                pool.ok_or("database catalogue requires postgres backend")?;
+                let url = env::var("SWP_RESEARCH_CATALOG_DB_URL")
+                    .map_err(|_| "explicit catalogue reader URL required")?;
+                let pool = PgPoolOptions::new()
+                    .max_connections(4)
+                    .acquire_timeout(std::time::Duration::from_secs(5))
+                    .connect(&url)
+                    .await
+                    .map_err(|_| "catalogue reader database connection failed")?;
+                let allowed: bool =
+                    sqlx::query_scalar("SELECT public.swp_catalogue_identity($1,'reader')")
+                        .bind(scope)
+                        .fetch_one(&pool)
+                        .await
+                        .map_err(|_| "catalogue reader identity denied")?;
+                if !allowed {
+                    return Err("catalogue reader identity denied");
+                }
+                let snapshot = catalogue_store::read_head(&pool, scope, &pin).await?;
+                let mut catalogue = Self::parse(snapshot.into_bytes(), &pin, scope)?;
+                catalogue.database = Some((pool, pin));
+                Ok(Some(catalogue))
+            }
+            Err(_) => Err("invalid database catalogue pin"),
+        }
+    }
+
+    fn from_env(scope: &str) -> Result<Option<Self>, &'static str> {
         match (
             env::var("SWP_RESEARCH_CATALOG_PATH"),
             env::var("SWP_RESEARCH_CATALOG_SHA256"),
@@ -117,12 +165,77 @@ pub async fn get_catalogue(
     if c.scope != tenant.0 {
         return Err((StatusCode::FORBIDDEN, "scope mismatch".into()));
     }
+    let bytes = if let Some((pool, pin)) = &c.database {
+        tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            catalogue_store::read_head(pool, &c.scope, pin),
+        )
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                String::from("catalogue timed out"),
+            )
+        })?
+        .map_err(|_| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "catalogue head unavailable or stale".into(),
+            )
+        })?
+        .into_bytes()
+    } else {
+        c.bytes.as_ref().clone()
+    };
     Ok((
-        [(header::CONTENT_TYPE, "application/json")],
-        c.bytes.as_ref().clone(),
+        [
+            (header::CONTENT_TYPE, "application/json"),
+            (
+                header::HeaderName::from_static("x-swp-catalogue-purpose"),
+                "historical-research-evidence",
+            ),
+        ],
+        bytes,
     )
         .into_response())
 }
+
+pub async fn get_registry(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<axum::Json<serde_json::Value>, (StatusCode, String)> {
+    let tenant = tenant(&headers)?;
+    let c = state.research_catalogue.as_ref().ok_or((
+        StatusCode::NOT_FOUND,
+        String::from("research catalogue disabled"),
+    ))?;
+    if c.scope != tenant.0 {
+        return Err((StatusCode::FORBIDDEN, "scope mismatch".into()));
+    }
+    let (pool, pin) = c.database.as_ref().ok_or((
+        StatusCode::NOT_FOUND,
+        String::from("persistent research registry disabled"),
+    ))?;
+    let registry = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        catalogue_store::read_registry(pool, &c.scope, pin),
+    )
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            String::from("registry timed out"),
+        )
+    })?
+    .map_err(|_| {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            String::from("registry unavailable or stale"),
+        )
+    })?;
+    Ok(axum::Json(registry))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
