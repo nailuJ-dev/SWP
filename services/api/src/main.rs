@@ -128,7 +128,7 @@ struct GeoCommandRequest {
     context_snapshot: Option<ContextAttachment>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct ContextAttachment {
     snapshot_id: Uuid,
@@ -636,7 +636,9 @@ async fn capture_with_model_evidence(
     state: &AppState,
     request: ContextRequest<'_>,
 ) -> Result<Option<ContextCapture>, String> {
-    let Some(mut capture) = capture_entity_context(&*state.world, &*state.knowledge, request).await? else {
+    let Some(mut capture) =
+        capture_entity_context(&*state.world, &*state.knowledge, request).await?
+    else {
         return Ok(None);
     };
     if let Some(store) = &state.model_evidence {
@@ -899,12 +901,25 @@ async fn attached_context(
     known_at: DateTime<Utc>,
     outcome: &Value,
 ) -> Result<ContextSnapshot, (StatusCode, String)> {
-    let bad = || (StatusCode::CONFLICT, "context attachment mismatch".to_owned());
+    let bad = || {
+        (
+            StatusCode::CONFLICT,
+            "context attachment mismatch".to_owned(),
+        )
+    };
     let snapshot = tokio::time::timeout(
         std::time::Duration::from_secs(5),
         state.context_snapshots.get(tenant, attachment.snapshot_id),
-    ).await.map_err(|_| (StatusCode::REQUEST_TIMEOUT, "context attachment timed out".into()))?
-        .map_err(internal)?.ok_or((StatusCode::NOT_FOUND, "context snapshot not found".into()))?;
+    )
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::REQUEST_TIMEOUT,
+            "context attachment timed out".into(),
+        )
+    })?
+    .map_err(internal)?
+    .ok_or((StatusCode::NOT_FOUND, "context snapshot not found".into()))?;
     let entity = snapshot.capture.entity.entity_id.0.to_string();
     let revision = snapshot.capture.entity.revision_id.to_string();
     if snapshot.digest != attachment.digest
@@ -914,8 +929,11 @@ async fn attached_context(
         || snapshot.capture.known_at != known_at
         || !snapshot.verify().map_err(internal)?
         || render_context(&snapshot.capture).map_err(internal)? != snapshot.outcome
-        || !outcome["features"].as_array().is_some_and(|features| features.iter()
-            .any(|f| f["entity_id"] == entity && f["revision_id"] == revision))
+        || !outcome["features"].as_array().is_some_and(|features| {
+            features
+                .iter()
+                .any(|f| f["entity_id"] == entity && f["revision_id"] == revision)
+        })
     {
         return Err(bad());
     }
@@ -957,10 +975,22 @@ async fn decision_replay(
             .preflight(&envelope.plan, false, "cell-read"),
     )?;
     let context_verified = if let Some(value) = envelope.request.get("context_snapshot") {
-        let attachment: ContextAttachment = serde_json::from_value(value.clone()).map_err(internal)?;
-        let snapshot = attached_context(&state, &tenant_id, &attachment, envelope.valid_at, envelope.known_at, &envelope.outcome).await?;
+        let attachment: ContextAttachment =
+            serde_json::from_value(value.clone()).map_err(internal)?;
+        let snapshot = attached_context(
+            &state,
+            &tenant_id,
+            &attachment,
+            envelope.valid_at,
+            envelope.known_at,
+            &envelope.outcome,
+        )
+        .await?;
         if snapshot.created_at > envelope.created_at {
-            return Err((StatusCode::CONFLICT, "context attachment created after decision".into()));
+            return Err((
+                StatusCode::CONFLICT,
+                "context attachment created after decision".into(),
+            ));
         }
         true
     } else {
@@ -1142,7 +1172,15 @@ async fn geo_execute(
         .map(|e| e.evidence_id.clone())
         .collect::<Vec<_>>();
     if let Some(attachment) = &req.context_snapshot {
-        let snapshot = attached_context(&state, &tenant_id, attachment, req.valid_at, req.known_at, &outcome).await?;
+        let snapshot = attached_context(
+            &state,
+            &tenant_id,
+            attachment,
+            req.valid_at,
+            req.known_at,
+            &outcome,
+        )
+        .await?;
         evidence.push(EvidenceRef {
             evidence_id: format!("context-snapshot:{}", snapshot.snapshot_id),
             kind: "sealed_context_snapshot".into(),

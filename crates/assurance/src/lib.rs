@@ -203,21 +203,33 @@ impl DecisionEnvelope {
         } else if self.reproducibility == ReproducibilityLevel::R2 {
             return Err(AssuranceError::InvalidDigest);
         }
-        let mut contexts = self.evidence.iter().filter(|e| e.kind == "sealed_context_snapshot");
+        let mut contexts = self
+            .evidence
+            .iter()
+            .filter(|e| e.kind == "sealed_context_snapshot");
         if let Some(attachment) = self.request.get("context_snapshot") {
-            let id = attachment["snapshot_id"].as_str().ok_or(AssuranceError::InvalidDigest)?;
-            let digest = attachment["digest"].as_str().ok_or(AssuranceError::InvalidDigest)?;
+            let id = attachment["snapshot_id"]
+                .as_str()
+                .ok_or(AssuranceError::InvalidDigest)?;
+            let digest = attachment["digest"]
+                .as_str()
+                .ok_or(AssuranceError::InvalidDigest)?;
             let evidence = contexts.next().ok_or(AssuranceError::InvalidDigest)?;
             if Uuid::parse_str(id).is_err()
                 || digest.len() != 64
-                || !digest.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                || !digest
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
                 || self.replay_trace.is_none()
                 || evidence.evidence_id != format!("context-snapshot:{id}")
                 || evidence.reference != format!("{id}:{digest}")
                 || evidence.support != EvidenceSupport::Context
                 || evidence.confidence != 0.0
                 || !self.confidence.abstain
-                || self.claims.iter().any(|c| c.evidence_ids.contains(&evidence.evidence_id))
+                || self
+                    .claims
+                    .iter()
+                    .any(|c| c.evidence_ids.contains(&evidence.evidence_id))
             {
                 return Err(AssuranceError::InvalidDigest);
             }
@@ -239,8 +251,12 @@ impl DecisionEnvelope {
 
     pub fn verify_digest(&self) -> Result<bool, AssuranceError> {
         // Old envelopes did not contain the optional field. Do not rewrite their digest.
-        if self.replay_trace.is_some() || self.request.get("context_snapshot").is_some()
-            || self.evidence.iter().any(|e| e.kind == "sealed_context_snapshot")
+        if self.replay_trace.is_some()
+            || self.request.get("context_snapshot").is_some()
+            || self
+                .evidence
+                .iter()
+                .any(|e| e.kind == "sealed_context_snapshot")
         {
             self.validate_capture()?;
         }
@@ -441,12 +457,16 @@ mod tests {
     #[test]
     fn legacy_envelope_cannot_claim_sealed_model_context() {
         let mut invalid = envelope();
-        invalid.request["context_snapshot"] = serde_json::json!({"snapshot_id":Uuid::nil(),"digest":"a".repeat(64)});
+        invalid.request["context_snapshot"] =
+            serde_json::json!({"snapshot_id":Uuid::nil(),"digest":"a".repeat(64)});
         assert!(invalid.seal().is_err());
         let mut invalid = envelope();
         invalid.evidence.push(EvidenceRef {
-            evidence_id:"context-snapshot:unbound".into(),kind:"sealed_context_snapshot".into(),
-            reference:"unbound".into(),support:EvidenceSupport::Supports,confidence:1.0,
+            evidence_id: "context-snapshot:unbound".into(),
+            kind: "sealed_context_snapshot".into(),
+            reference: "unbound".into(),
+            support: EvidenceSupport::Supports,
+            confidence: 1.0,
         });
         assert!(invalid.seal().is_err());
     }

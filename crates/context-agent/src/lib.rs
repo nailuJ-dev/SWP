@@ -54,7 +54,9 @@ pub struct ModelEvidenceView {
 
 fn hex(value: &str, len: usize) -> bool {
     value.len() == len
-        && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 impl ModelEvidence {
@@ -70,17 +72,31 @@ impl ModelEvidence {
             || !hex(&self.capture_sha256, 64)
             || !hex(&self.engine_sha256, 64)
             || self.sealed_receipt.len() > 128 * 1024
-            || format!("{:x}", Sha256::digest(self.sealed_receipt.as_bytes())) != self.receipt_sha256
+            || format!("{:x}", Sha256::digest(self.sealed_receipt.as_bytes()))
+                != self.receipt_sha256
         {
             return Err(invalid());
         }
-        let receipt: serde_json::Value = serde_json::from_str(&self.sealed_receipt).map_err(|_| invalid())?;
+        let receipt: serde_json::Value =
+            serde_json::from_str(&self.sealed_receipt).map_err(|_| invalid())?;
         let output = &receipt["output"];
         let kind = match output["model"].as_str() {
-            Some("environment.scalar-forecast.v1") if output["confidence"] == "empirical_interval_uncalibrated" => "predicted",
-            Some("environment.forecast-evaluation.v1") if output["confidence"] == "uncalibrated" => "evaluation",
-            Some("environment.series-mad.v1" | "environment.ndvi-summary.v1" | "environment.sar-power-summary.v1" | "environment.scalar-fusion.v1")
-                if output["confidence"] == "uncalibrated" => "estimated",
+            Some("environment.scalar-forecast.v1")
+                if output["confidence"] == "empirical_interval_uncalibrated" =>
+            {
+                "predicted"
+            }
+            Some("environment.forecast-evaluation.v1")
+                if output["confidence"] == "uncalibrated" =>
+            {
+                "evaluation"
+            }
+            Some(
+                "environment.series-mad.v1"
+                | "environment.ndvi-summary.v1"
+                | "environment.sar-power-summary.v1"
+                | "environment.scalar-fusion.v1",
+            ) if output["confidence"] == "uncalibrated" => "estimated",
             _ => return Err(invalid()),
         };
         if receipt["id"] != self.capture_id
@@ -188,7 +204,10 @@ impl ContextCapture {
             return Err("context scope or provenance mismatch".into());
         }
         if self.model_evidence.len() > MAX_MODEL_EVIDENCE
-            || self.model_evidence.windows(2).any(|p| p[0].capture_id >= p[1].capture_id)
+            || self
+                .model_evidence
+                .windows(2)
+                .any(|p| p[0].capture_id >= p[1].capture_id)
         {
             return Err("model evidence capacity or ordering mismatch".into());
         }
@@ -377,7 +396,11 @@ pub fn render_context(capture: &ContextCapture) -> Result<ContextBundle, String>
     } else {
         vec![]
     };
-    let model_evidence = capture.model_evidence.iter().map(|e| e.view(capture)).collect::<Result<Vec<_>, _>>()?;
+    let model_evidence = capture
+        .model_evidence
+        .iter()
+        .map(|e| e.view(capture))
+        .collect::<Result<Vec<_>, _>>()?;
     if !model_evidence.is_empty() {
         unresolved.push("Model outputs are operator-associated context only; source assertions and uncertainty are not independently validated.".into());
     }
@@ -445,8 +468,13 @@ impl ContextSnapshot {
         Ok(self.schema_version == 1
             && self.capture.known_at <= self.created_at
             && self.outcome.entity == self.capture.entity
-            && self.outcome.model_evidence == self.capture.model_evidence.iter()
-                .map(|e| e.view(&self.capture)).collect::<Result<Vec<_>, _>>()?
+            && self.outcome.model_evidence
+                == self
+                    .capture
+                    .model_evidence
+                    .iter()
+                    .map(|e| e.view(&self.capture))
+                    .collect::<Result<Vec<_>, _>>()?
             && self.digest == self.compute_digest()?)
     }
     pub fn tenant(&self) -> &TenantId {

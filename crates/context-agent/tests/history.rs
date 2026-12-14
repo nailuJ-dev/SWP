@@ -94,37 +94,52 @@ async fn historical_snapshot_excludes_late_documents_and_replays_without_reposit
     assert_eq!(capture.evidence.len(), 1);
     assert_eq!(render_context(&capture).unwrap().citations.len(), 1);
     // Empty extensions must not change the legacy serialized digest layout.
-    assert!(serde_json::to_value(&capture).unwrap().get("model_evidence").is_none());
+    assert!(serde_json::to_value(&capture)
+        .unwrap()
+        .get("model_evidence")
+        .is_none());
     let mut extended = capture.clone();
     let raw = serde_json::to_string(&json!({
         "id":"a".repeat(32),"sha256":"b".repeat(64),"engine_sha256":"c".repeat(64),
         "reproducibility":"same_binary_offline_reexecution",
         "output":{"model":"environment.scalar-forecast.v1","confidence":"empirical_interval_uncalibrated","metrics":{"point":10}}
     })).unwrap();
-    use sha2::{Digest,Sha256};
-    extended.model_evidence.push(swp_context_agent::ModelEvidence {
-        tenant_id: tenant.clone(), entity_id:id.clone(),revision_id:extended.entity.revision_id,
-        capture_id:"a".repeat(32),capture_sha256:"b".repeat(64),engine_sha256:"c".repeat(64),
-        receipt_sha256:format!("{:x}",Sha256::digest(raw.as_bytes())),
-        epistemic_status:"predicted".into(),valid_at:t,context_known_at:t,linked_at:known,
-        sealed_receipt:raw,
-    });
+    use sha2::{Digest, Sha256};
+    extended
+        .model_evidence
+        .push(swp_context_agent::ModelEvidence {
+            tenant_id: tenant.clone(),
+            entity_id: id.clone(),
+            revision_id: extended.entity.revision_id,
+            capture_id: "a".repeat(32),
+            capture_sha256: "b".repeat(64),
+            engine_sha256: "c".repeat(64),
+            receipt_sha256: format!("{:x}", Sha256::digest(raw.as_bytes())),
+            epistemic_status: "predicted".into(),
+            valid_at: t,
+            context_known_at: t,
+            linked_at: known,
+            sealed_receipt: raw,
+        });
     let enriched = ContextSnapshot::new(extended.clone()).unwrap();
     assert!(enriched.verify().unwrap());
-    assert_eq!(enriched.outcome.model_evidence[0].support,"context");
+    assert_eq!(enriched.outcome.model_evidence[0].support, "context");
     assert!(!enriched.outcome.model_evidence[0].source_claims_verified);
-    assert_eq!(enriched.outcome.facts,render_context(&capture).unwrap().facts);
-    assert_eq!(render_context(&enriched.capture).unwrap(),enriched.outcome);
+    assert_eq!(
+        enriched.outcome.facts,
+        render_context(&capture).unwrap().facts
+    );
+    assert_eq!(render_context(&enriched.capture).unwrap(), enriched.outcome);
     let mut wrong = extended.clone();
-    wrong.model_evidence[0].linked_at=known+Duration::seconds(1);
+    wrong.model_evidence[0].linked_at = known + Duration::seconds(1);
     assert!(render_context(&wrong).is_err());
     let mut wrong = extended.clone();
-    wrong.model_evidence[0].tenant_id=TenantId("other".into());
+    wrong.model_evidence[0].tenant_id = TenantId("other".into());
     assert!(render_context(&wrong).is_err());
     let mut wrong = extended.clone();
-    wrong.model_evidence[0].epistemic_status="observed".into();
+    wrong.model_evidence[0].epistemic_status = "observed".into();
     assert!(render_context(&wrong).is_err());
-    let mut wrong=extended;
+    let mut wrong = extended;
     wrong.model_evidence[0].sealed_receipt.push(' ');
     assert!(render_context(&wrong).is_err());
     let snapshot = ContextSnapshot::new(capture).unwrap();

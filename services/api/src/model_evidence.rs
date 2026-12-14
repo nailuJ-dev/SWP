@@ -80,26 +80,29 @@ impl EvidenceStore {
         if rows.len() > swp_context_agent::MAX_MODEL_EVIDENCE {
             return Err("model evidence context capacity exceeded".into());
         }
-        rows.iter().map(|row| {
-            let item = (|| -> Result<swp_context_agent::ModelEvidence, sqlx::Error> {
-                let raw: Vec<u8> = row.try_get("sealed_receipt")?;
-                Ok(swp_context_agent::ModelEvidence {
-                    tenant_id: swp_core_types::TenantId(row.try_get("tenant_id")?),
-                    entity_id: swp_core_types::EntityId(row.try_get("entity_id")?),
-                    revision_id: row.try_get("revision_id")?,
-                    capture_id: row.try_get("capture_id")?,
-                    capture_sha256: row.try_get("capture_sha")?,
-                    engine_sha256: row.try_get("engine_sha")?,
-                    receipt_sha256: row.try_get("receipt_sha")?,
-                    epistemic_status: row.try_get("epistemic_status")?,
-                    valid_at: row.try_get("valid_at")?,
-                    context_known_at: row.try_get("known_at")?,
-                    linked_at: row.try_get("linked_at")?,
-                    sealed_receipt: String::from_utf8(raw).map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
-                })
-            })();
-            item.map_err(|_| "invalid stored model evidence".to_owned())
-        }).collect()
+        rows.iter()
+            .map(|row| {
+                let item = (|| -> Result<swp_context_agent::ModelEvidence, sqlx::Error> {
+                    let raw: Vec<u8> = row.try_get("sealed_receipt")?;
+                    Ok(swp_context_agent::ModelEvidence {
+                        tenant_id: swp_core_types::TenantId(row.try_get("tenant_id")?),
+                        entity_id: swp_core_types::EntityId(row.try_get("entity_id")?),
+                        revision_id: row.try_get("revision_id")?,
+                        capture_id: row.try_get("capture_id")?,
+                        capture_sha256: row.try_get("capture_sha")?,
+                        engine_sha256: row.try_get("engine_sha")?,
+                        receipt_sha256: row.try_get("receipt_sha")?,
+                        epistemic_status: row.try_get("epistemic_status")?,
+                        valid_at: row.try_get("valid_at")?,
+                        context_known_at: row.try_get("known_at")?,
+                        linked_at: row.try_get("linked_at")?,
+                        sealed_receipt: String::from_utf8(raw)
+                            .map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
+                    })
+                })();
+                item.map_err(|_| "invalid stored model evidence".to_owned())
+            })
+            .collect()
     }
 }
 
