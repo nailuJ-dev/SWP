@@ -19,6 +19,11 @@ class ModelEvidence(unittest.TestCase):
             code, data = call(saved["url"] + "?" + urlencode({"known_at": now()}))
             self.assertEqual(code, 200)
             self.assertEqual(data["links"], saved["links"])
+            code, snapshot = call(saved["snapshot"])
+            self.assertEqual(code,200)
+            self.assertEqual(snapshot["model_evidence_count"],2)
+            self.assertEqual(snapshot["context"],saved["context"])
+            self.assertTrue(call(saved["snapshot"]+"/replay",{})[1]["matched"])
             return
         source = {"id":"model-evidence-fixture","name":"civil water gauge","kind":"sensor","classification":"internal"}
         self.assertEqual(call("/api/v1/sources", source, WRITE)[0], 200)
@@ -69,6 +74,27 @@ class ModelEvidence(unittest.TestCase):
         self.assertTrue(all(x["revision_id"]==revision and x["source_claims_verified"] is False for x in data["links"]))
         self.assertFalse(data["production_activation_authorized"])
         self.assertEqual(call(path+query)[1],before)
-        artifact.write_text(json.dumps({"url":url,"links":data["links"]}))
+        context_url="/api/v1/context/entities/"+entity
+        old=call(context_url+query)
+        self.assertEqual(old[0],200)
+        self.assertNotIn("model_evidence",old[1]["context"])
+        current_known=now()
+        context_query="?"+urlencode({"valid_at":at,"known_at":current_known})
+        code,context=call(context_url+context_query)
+        self.assertEqual(code,200)
+        evidence=context["context"]["model_evidence"]
+        self.assertEqual(len(evidence),2)
+        self.assertTrue(all(e["support"]=="context" and not e["source_claims_verified"] and not e["production_activation_authorized"] for e in evidence))
+        self.assertEqual(context["context"]["facts"],old[1]["context"]["facts"])
+        capture_url="/api/v1/time-machine/entities/"+entity+"/capture"
+        code,snapshot=call(capture_url,{"valid_at":at,"known_at":current_known})
+        self.assertEqual(code,200)
+        self.assertEqual(snapshot["model_evidence_count"],2)
+        self.assertEqual(snapshot["context"],context["context"])
+        snapshot_url="/api/v1/time-machine/snapshots/"+snapshot["snapshot_id"]
+        self.assertEqual(call(snapshot_url,token=WRITE)[0],403)
+        self.assertEqual(call(snapshot_url,headers={"x-swp-tenant":"other-evidence-cell"})[0],403)
+        self.assertTrue(call(snapshot_url+"/replay",{})[1]["matched"])
+        artifact.write_text(json.dumps({"url":url,"links":data["links"],"snapshot":snapshot_url,"context":snapshot["context"]}))
 if __name__=="__main__":
     unittest.main()

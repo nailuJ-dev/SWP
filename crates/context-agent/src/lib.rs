@@ -17,6 +17,95 @@ const MAX_CAPTURE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_LINKS: usize = 256;
 const MAX_DOCUMENTS: usize = 64;
 const MAX_CHUNKS: usize = 2048;
+pub const MAX_MODEL_EVIDENCE: usize = 20;
+
+/// Exact replay receipt with the independently persisted association metadata.
+/// This is context-only evidence; it does not certify physical source claims.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModelEvidence {
+    pub tenant_id: TenantId,
+    pub entity_id: EntityId,
+    pub revision_id: Uuid,
+    pub capture_id: String,
+    pub capture_sha256: String,
+    pub engine_sha256: String,
+    pub receipt_sha256: String,
+    pub epistemic_status: String,
+    pub valid_at: DateTime<Utc>,
+    pub context_known_at: DateTime<Utc>,
+    pub linked_at: DateTime<Utc>,
+    pub sealed_receipt: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModelEvidenceView {
+    pub capture_id: String,
+    pub capture_sha256: String,
+    pub engine_sha256: String,
+    pub receipt_sha256: String,
+    pub epistemic_status: String,
+    pub linked_at: DateTime<Utc>,
+    pub output: serde_json::Value,
+    pub support: String,
+    pub source_claims_verified: bool,
+    pub production_activation_authorized: bool,
+}
+
+fn hex(value: &str, len: usize) -> bool {
+    value.len() == len
+        && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+impl ModelEvidence {
+    fn view(&self, capture: &ContextCapture) -> Result<ModelEvidenceView, String> {
+        let invalid = || "model evidence scope, integrity or type mismatch".to_owned();
+        if self.tenant_id != capture.entity.tenant_id
+            || self.entity_id != capture.entity.entity_id
+            || self.revision_id != capture.entity.revision_id
+            || self.linked_at > capture.known_at
+            || self.context_known_at > self.linked_at
+            || self.valid_at > self.linked_at
+            || !hex(&self.capture_id, 32)
+            || !hex(&self.capture_sha256, 64)
+            || !hex(&self.engine_sha256, 64)
+            || self.sealed_receipt.len() > 128 * 1024
+            || format!("{:x}", Sha256::digest(self.sealed_receipt.as_bytes())) != self.receipt_sha256
+        {
+            return Err(invalid());
+        }
+        let receipt: serde_json::Value = serde_json::from_str(&self.sealed_receipt).map_err(|_| invalid())?;
+        let output = &receipt["output"];
+        let kind = match output["model"].as_str() {
+            Some("environment.scalar-forecast.v1") if output["confidence"] == "empirical_interval_uncalibrated" => "predicted",
+            Some("environment.forecast-evaluation.v1") if output["confidence"] == "uncalibrated" => "evaluation",
+            Some("environment.series-mad.v1" | "environment.ndvi-summary.v1" | "environment.sar-power-summary.v1" | "environment.scalar-fusion.v1")
+                if output["confidence"] == "uncalibrated" => "estimated",
+            _ => return Err(invalid()),
+        };
+        if receipt["id"] != self.capture_id
+            || receipt["sha256"] != self.capture_sha256
+            || receipt["engine_sha256"] != self.engine_sha256
+            || receipt["reproducibility"] != "same_binary_offline_reexecution"
+            || !output["metrics"].is_object()
+            || self.epistemic_status != kind
+        {
+            return Err(invalid());
+        }
+        Ok(ModelEvidenceView {
+            capture_id: self.capture_id.clone(),
+            capture_sha256: self.capture_sha256.clone(),
+            engine_sha256: self.engine_sha256.clone(),
+            receipt_sha256: self.receipt_sha256.clone(),
+            epistemic_status: self.epistemic_status.clone(),
+            linked_at: self.linked_at,
+            output: output.clone(),
+            support: "context".into(),
+            source_claims_verified: false,
+            production_activation_authorized: false,
+        })
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Citation {
@@ -33,6 +122,8 @@ pub struct ContextBundle {
     pub evidence: Vec<EvidenceLink>,
     pub facts: Vec<String>,
     pub unresolved: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub model_evidence: Vec<ModelEvidenceView>,
 }
 
 /// The exact scoped inputs consumed by the deterministic context renderer.
@@ -47,6 +138,8 @@ pub struct ContextCapture {
     pub chunks: Vec<Chunk>,
     pub edges: Vec<KnowledgeEdge>,
     pub evidence: Vec<EvidenceLink>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub model_evidence: Vec<ModelEvidence>,
 }
 impl ContextCapture {
     fn validate(&self) -> Result<(), String> {
@@ -93,6 +186,14 @@ impl ContextCapture {
                 .any(|e| &e.tenant_id != t || !chunks.contains(&(e.document_id, e.chunk_id)))
         {
             return Err("context scope or provenance mismatch".into());
+        }
+        if self.model_evidence.len() > MAX_MODEL_EVIDENCE
+            || self.model_evidence.windows(2).any(|p| p[0].capture_id >= p[1].capture_id)
+        {
+            return Err("model evidence capacity or ordering mismatch".into());
+        }
+        for item in &self.model_evidence {
+            item.view(self)?;
         }
         if serde_json::to_vec(self).map_err(|e| e.to_string())?.len() > MAX_CAPTURE_BYTES {
             return Err("context capture byte limit".into());
@@ -209,6 +310,7 @@ pub async fn capture_entity_context<
         chunks,
         edges: vec![],
         evidence,
+        model_evidence: vec![],
     };
     let terms = capture
         .query()
@@ -270,11 +372,15 @@ pub fn render_context(capture: &ContextCapture) -> Result<ContextBundle, String>
     if let Some(status) = entity.attributes.get("status") {
         facts.push(format!("status={status}"))
     }
-    let unresolved = if citations.is_empty() {
+    let mut unresolved = if citations.is_empty() {
         vec!["No supporting document chunk retrieved; do not synthesize undocumented maintenance guidance.".into()]
     } else {
         vec![]
     };
+    let model_evidence = capture.model_evidence.iter().map(|e| e.view(capture)).collect::<Result<Vec<_>, _>>()?;
+    if !model_evidence.is_empty() {
+        unresolved.push("Model outputs are operator-associated context only; source assertions and uncertainty are not independently validated.".into());
+    }
     Ok(ContextBundle {
         entity: entity.clone(),
         route: route_query(&query),
@@ -282,6 +388,7 @@ pub fn render_context(capture: &ContextCapture) -> Result<ContextBundle, String>
         evidence: capture.evidence.clone(),
         facts,
         unresolved,
+        model_evidence,
     })
 }
 
@@ -338,6 +445,8 @@ impl ContextSnapshot {
         Ok(self.schema_version == 1
             && self.capture.known_at <= self.created_at
             && self.outcome.entity == self.capture.entity
+            && self.outcome.model_evidence == self.capture.model_evidence.iter()
+                .map(|e| e.view(&self.capture)).collect::<Result<Vec<_>, _>>()?
             && self.digest == self.compute_digest()?)
     }
     pub fn tenant(&self) -> &TenantId {

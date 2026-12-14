@@ -60,6 +60,49 @@ impl EvidenceStore {
     }
 }
 
+impl EvidenceStore {
+    /// Capture only the exact revision and links known at the requested cutoff.
+    /// No worker call is made; replay will use these sealed receipt bytes.
+    pub async fn capture_context(
+        &self,
+        context: &swp_context_agent::ContextCapture,
+    ) -> Result<Vec<swp_context_agent::ModelEvidence>, String> {
+        let rows = tokio::time::timeout(
+            Duration::from_secs(5),
+            sqlx::query("SELECT tenant_id,entity_id,revision_id,capture_id,capture_sha,engine_sha,epistemic_status,valid_at,known_at,linked_at,sealed_receipt,receipt_sha FROM model_evidence_links WHERE tenant_id=$1 AND entity_id=$2 AND revision_id=$3 AND linked_at<=$4 ORDER BY capture_id LIMIT 21")
+                .bind(&context.entity.tenant_id.0)
+                .bind(context.entity.entity_id.0)
+                .bind(context.entity.revision_id)
+                .bind(context.known_at)
+                .fetch_all(&self.pool),
+        ).await.map_err(|_| "model evidence capture timed out".to_owned())?
+            .map_err(|_| "model evidence capture unavailable".to_owned())?;
+        if rows.len() > swp_context_agent::MAX_MODEL_EVIDENCE {
+            return Err("model evidence context capacity exceeded".into());
+        }
+        rows.iter().map(|row| {
+            let item = (|| -> Result<swp_context_agent::ModelEvidence, sqlx::Error> {
+                let raw: Vec<u8> = row.try_get("sealed_receipt")?;
+                Ok(swp_context_agent::ModelEvidence {
+                    tenant_id: swp_core_types::TenantId(row.try_get("tenant_id")?),
+                    entity_id: swp_core_types::EntityId(row.try_get("entity_id")?),
+                    revision_id: row.try_get("revision_id")?,
+                    capture_id: row.try_get("capture_id")?,
+                    capture_sha256: row.try_get("capture_sha")?,
+                    engine_sha256: row.try_get("engine_sha")?,
+                    receipt_sha256: row.try_get("receipt_sha")?,
+                    epistemic_status: row.try_get("epistemic_status")?,
+                    valid_at: row.try_get("valid_at")?,
+                    context_known_at: row.try_get("known_at")?,
+                    linked_at: row.try_get("linked_at")?,
+                    sealed_receipt: String::from_utf8(raw).map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
+                })
+            })();
+            item.map_err(|_| "invalid stored model evidence".to_owned())
+        }).collect()
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LinkRequest {

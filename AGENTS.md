@@ -97,3 +97,7 @@ Never claim a test/build was run unless it was actually run.
 ## RC2 model evidence invariants
 - Independent engine and capture digests, authenticated same-binary replay and explicit operator association to an existing tenant-scoped bitemporal revision are required. No physical World State mutation, automatic association, promotion, calibration or private input disclosure.
 - Model evidence is append-only, separate from observations and legacy replay envelopes. Enforce server link time and typed estimate/prediction/evaluation status. A distinct restricted login invokes the bounded SQL function. Catalogue DB mode requires a dedicated reader URL and exact scoped identity; no owner fallback. See ADR-0016 and run model evidence and governance E2E.
+
+## Scoped world runtime and captured model context
+- Migration 0009 scopes runtime access to one cell, grants only the required operations, and strict startup rejects owner/wrong-role connections. Never use development owner mode for customers.
+- Context and Time Machine capture model evidence only for the exact revision and historical cutoff, preserve exact receipt bytes, verify digest/type/scope on render, and keep model outputs context-only. Empty additions must preserve legacy digest layout. No confidence uplift, physical mutation or automatic activation. Run inherited HTTP E2E under scoped runtime and model evidence context replay E2E. See ADR-0017.

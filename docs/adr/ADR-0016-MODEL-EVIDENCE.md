@@ -38,3 +38,7 @@ Database catalogue mode now requires an explicit SWP_RESEARCH_CATALOG_DB_URL. No
 ## Verification
 
 Run the inherited governance E2E and new model evidence E2E in a disposable migrated PostGIS database. Tests exercise real model worker, API and restricted database logins, wrong pin, wrong revision, cross-cell access, historical cutoff, retries/conflict, prediction versus estimate, unchanged physical state and restart. Catalogue tests include missing URL, wrong role and owner denial. Restore qualification from ADR-0015 remains active. All six release gates are mandatory. No production authorization, independent scientific qualification or full application RLS is claimed.
+
+## Context integration
+
+ADR-0017 adds a bounded, policy-gated historical Context Agent and Time Machine projection of these receipts. The original model evidence API and GeoDSL decision format remain compatible. See [ADR-0017](ADR-0017-SCOPED-WORLD-CONTEXT.md).
