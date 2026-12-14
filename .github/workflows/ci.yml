@@ -162,10 +162,13 @@ jobs:
           wait "$pid" || true
           trap - EXIT
       - name: Model evidence graph E2E
+        env:
+          SWP_MODEL_RECOVERY_RECEIPT: /tmp/swp-model-recovery.json
         run: bash tests/e2e/run_model_evidence.sh
       - name: Transactional catalogue API and operator admission E2E
         env:
           SWP_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          SWP_MODEL_RECOVERY_RECEIPT: /tmp/swp-model-recovery.json
         run: bash tests/e2e/run_catalogue_governance.sh
       - name: Rust fmt (release gate)
         if: always()

@@ -22,12 +22,14 @@ class ModelEvidence(unittest.TestCase):
             code, snapshot = call(saved["snapshot"])
             self.assertEqual(code,200)
             self.assertEqual(snapshot["model_evidence_count"],2)
+            self.assertEqual(snapshot["digest"],saved["snapshot_digest"])
             self.assertEqual(snapshot["context"],saved["context"])
             self.assertTrue(call(saved["snapshot"]+"/replay",{})[1]["matched"])
             code, decision=call(saved["decision"]+"/replay",{})
             self.assertEqual(code,200)
             self.assertTrue(decision["report"]["matched"])
             self.assertTrue(decision["context_attachment_verified"])
+            self.assertEqual(decision["original_envelope_digest"],saved["decision_digest"])
             return
         source = {"id":"model-evidence-fixture","name":"civil water gauge","kind":"sensor","classification":"internal"}
         self.assertEqual(call("/api/v1/sources", source, WRITE)[0], 200)
@@ -118,6 +120,25 @@ class ModelEvidence(unittest.TestCase):
         self.assertEqual(code,200)
         self.assertTrue(replay["report"]["matched"])
         self.assertTrue(replay["context_attachment_verified"])
-        artifact.write_text(json.dumps({"url":url,"links":data["links"],"snapshot":snapshot_url,"context":snapshot["context"],"decision":decision_url}))
+        # A bounded local concurrent workload, not a production capacity claim.
+        from concurrent.futures import ThreadPoolExecutor
+        from time import perf_counter
+        def read_once(i):
+            start=perf_counter()
+            if i%2:
+                status,body=call(snapshot_url)
+                self.assertEqual(status,200)
+                self.assertEqual(body["digest"],snapshot["digest"])
+            else:
+                status,body=call(decision_url+"/replay",{})
+                self.assertEqual(status,200)
+                self.assertTrue(body["report"]["matched"] and body["context_attachment_verified"])
+            return (perf_counter()-start)*1000
+        start=perf_counter()
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            times=sorted(executor.map(read_once,range(40)))
+        elapsed=perf_counter()-start
+        print("MODEL_CONTEXT_LOAD "+json.dumps({"requests":40,"concurrency":4,"successes":len(times),"p50_ms":round((times[19]+times[20])/2,3),"p95_ms":round(times[37],3),"max_ms":round(times[-1],3),"requests_per_second":round(40/elapsed,3)}),flush=True)
+        artifact.write_text(json.dumps({"url":url,"links":data["links"],"snapshot":snapshot_url,"context":snapshot["context"],"snapshot_digest":snapshot["digest"],"decision":decision_url,"decision_digest":decision["envelope_digest"],"engine_pin":os.environ["SWP_MODEL_EVIDENCE_ENGINE_SHA256"]}))
 if __name__=="__main__":
     unittest.main()

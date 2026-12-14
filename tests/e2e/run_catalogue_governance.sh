@@ -5,9 +5,11 @@ cd "$(dirname "$0")/../.."
 : "${DATABASE_URL:?disposable PostGIS database required}"
 root=$(mktemp -d)
 pid=''
+recovery_container=''
 restore_db=swp_catalogue_restore
 cleanup(){
  if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
+ if [[ -n "$recovery_container" ]]; then docker rm -fv "$recovery_container" >/dev/null 2>&1 || true; fi
  rm -rf "$root"
 }
 trap cleanup EXIT
@@ -160,3 +162,55 @@ status 200 "${read[@]}" "$base/catalog"
 cmp "$root/body" "$fixture"
 stop
 echo 'Catalogue governance E2E PASS: restricted logins, RLS, registry, revocation, atomic refusal and backup/restore'
+
+# CI-only independent cluster: use the exact running server image, fresh
+# credentials and independently retained fixture receipts. No customer data.
+if [[ -n "${SWP_TEST_POSTGRES_CONTAINER:-}" ]]; then
+ : "${SWP_MODEL_RECOVERY_RECEIPT:?external recovery receipt required}"
+ test -s "$SWP_MODEL_RECOVERY_RECEIPT"
+ image=$(docker inspect --format='{{.Image}}' "$SWP_TEST_POSTGRES_CONTAINER")
+ recovery_container=$(docker run -d -p 127.0.0.1::5432 -e POSTGRES_USER=swp -e POSTGRES_PASSWORD=fixture-only-restore-owner -e POSTGRES_DB=swp "$image")
+ for i in $(seq 1 60); do
+  if docker exec "$recovery_container" pg_isready -h 127.0.0.1 -U swp -d swp >/dev/null 2>&1; then break; fi
+  sleep 1
+ done
+ docker exec "$recovery_container" pg_isready -h 127.0.0.1 -U swp -d swp
+ endpoint=$(docker port "$recovery_container" 5432/tcp)
+ [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+ # Provision only the explicitly registered fixture roles. Do not copy
+ # passwords or role membership from the source cluster.
+ scalar "$DATABASE_URL" "SELECT format('CREATE ROLE %I LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;',login_role,'fixture-only-restored-role') FROM (SELECT login_role FROM world_runtime_access UNION SELECT login_role FROM model_evidence_access UNION SELECT login_role FROM research_catalogue_access) roles ORDER BY login_role" >"$root/roles.sql"
+ test -s "$root/roles.sql"
+ docker exec -i "$recovery_container" psql -X -v ON_ERROR_STOP=1 -U swp -d swp <"$root/roles.sql"
+ docker exec -i "$recovery_container" pg_restore --exit-on-error --no-owner -U swp -d swp <"$root/swp.dump"
+ export DATABASE_URL="postgres://swp:fixture-only-restore-owner@$endpoint/swp"
+ export SWP_RESEARCH_CATALOG_DB_URL=$(url_for swp_ci_cat_reader fixture-only-restored-role)
+ start
+ status 200 "${read[@]}" "$base/registry"
+ assert_registry true
+ status 200 "${read[@]}" "$base/catalog"
+ cmp "$root/body" "$fixture"
+ stop
+ # Re-run both captured model context and assurance replay with the worker
+ # absent, the new restricted logins, and pins retained outside the database.
+ runtime_url=$(url_for swp_ci_world_runtime fixture-only-restored-role)
+ export SWP_MODEL_EVIDENCE_DB_URL=$(url_for swp_ci_model_evidence fixture-only-restored-role)
+ export SWP_MODEL_EVIDENCE_ENGINE_SHA256=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["engine_pin"])' "$SWP_MODEL_RECOVERY_RECEIPT")
+ unset SWP_RESEARCH_CATALOG_DB_SHA256 SWP_RESEARCH_CATALOG_DB_URL
+ export SWP_REQUIRE_SCOPED_WORLD_DB=true SWP_CELL_TENANT=model-evidence-cell SWP_STORAGE_BACKEND=postgres SWP_MODELS_ENABLED=true
+ export SWP_READ_TOKEN=model-evidence-read-credential-000000000 SWP_INGEST_TOKEN=model-evidence-ingest-credential-0000000 SWP_MODEL_TOKEN=model-evidence-worker-credential-0000000
+ export SWP_BIND=127.0.0.1:18084 SWP_TEST_API=http://127.0.0.1:18084
+ export SWP_EVIDENCE_FIXTURE="$SWP_MODEL_RECOVERY_RECEIPT" SWP_EVIDENCE_RESTART=1
+ DATABASE_URL="$runtime_url" "$api" >"$root/recovered-api.log" 2>&1 & pid=$!
+ for i in $(seq 1 50); do
+  if curl -fsS "$SWP_TEST_API/healthz" >/dev/null 2>&1; then break; fi
+  if ! kill -0 "$pid" 2>/dev/null; then cat "$root/recovered-api.log"; exit 1; fi
+  sleep .1
+ done
+ curl -fsS "$SWP_TEST_API/healthz"
+ python3 tests/e2e/test_model_evidence.py
+ stop
+ [[ $(scalar "$(url_for swp_ci_world_other fixture-only-restored-role)" "SELECT count(*) FROM context_snapshots") == 0 ]]
+ [[ $(scalar "$(url_for swp_ci_model_other fixture-only-restored-role)" "SELECT count(*) FROM model_evidence_links") == 0 ]]
+ echo 'Cross-cluster recovery E2E PASS: fresh PostgreSQL instance, fresh roles, independently pinned registry, model context and decision replay without worker'
+fi

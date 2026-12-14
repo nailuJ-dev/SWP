@@ -48,7 +48,12 @@ DATABASE_URL="$other_runtime_url" python3 tests/e2e/expect_startup_rejection.py 
 SWP_MODEL_EVIDENCE_DB_URL="$DATABASE_URL" DATABASE_URL="$runtime_url" python3 tests/e2e/expect_startup_rejection.py --log "$root/owner.log" --expected 'valid optional model evidence configuration: "model evidence identity denied"' -- target/debug/swp-api
 start
 python3 tests/e2e/test_model_evidence.py
+if [[ -n "${SWP_MODEL_RECOVERY_RECEIPT:-}" ]]; then
+ (umask 077; cp "$SWP_EVIDENCE_FIXTURE" "$SWP_MODEL_RECOVERY_RECEIPT")
+fi
 stop
+# Prove replay of the immutable evidence is independent of the live worker.
+kill "$worker_pid"; wait "$worker_pid" || true; worker_pid=''
 start
 SWP_EVIDENCE_RESTART=1 python3 tests/e2e/test_model_evidence.py
 stop
