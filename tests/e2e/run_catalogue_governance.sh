@@ -182,8 +182,11 @@ if [[ -n "${SWP_TEST_POSTGRES_CONTAINER:-}" ]]; then
  scalar "$DATABASE_URL" "SELECT format('CREATE ROLE %I LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;',login_role,'fixture-only-restored-role') FROM (SELECT login_role FROM world_runtime_access UNION SELECT login_role FROM model_evidence_access UNION SELECT login_role FROM research_catalogue_access) roles ORDER BY login_role" >"$root/roles.sql"
  test -s "$root/roles.sql"
  docker exec -i "$recovery_container" psql -X -v ON_ERROR_STOP=1 -U swp -d swp <"$root/roles.sql"
- docker exec -i "$recovery_container" pg_restore --exit-on-error --no-owner -U swp -d swp <"$root/swp.dump"
- export DATABASE_URL="postgres://swp:fixture-only-restore-owner@$endpoint/swp"
+ # The image's default database already contains PostGIS/tiger objects.
+ # Restore into a clean database rather than suppress duplicate-object errors.
+ docker exec "$recovery_container" psql -X -v ON_ERROR_STOP=1 -U swp -d postgres -c 'CREATE DATABASE swp_recovery TEMPLATE template0'
+ docker exec -i "$recovery_container" pg_restore --exit-on-error --no-owner -U swp -d swp_recovery <"$root/swp.dump"
+ export DATABASE_URL="postgres://swp:fixture-only-restore-owner@$endpoint/swp_recovery"
  export SWP_RESEARCH_CATALOG_DB_URL=$(url_for swp_ci_cat_reader fixture-only-restored-role)
  start
  status 200 "${read[@]}" "$base/registry"
