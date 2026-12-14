@@ -175,6 +175,7 @@ Read [SECURITY.md](SECURITY.md) before deployment. Report vulnerabilities privat
 - [Transactional catalogue admission](docs/adr/ADR-0014-TRANSACTIONAL-CATALOGUE.md)
 - [Governed research registry and restricted PostgreSQL roles](docs/adr/ADR-0015-GOVERNED-RESEARCH-REGISTRY.md)
 - [Governed environmental model evidence](docs/adr/ADR-0016-MODEL-EVIDENCE.md)
+- [Scoped World runtime and captured model context](docs/adr/ADR-0017-SCOPED-WORLD-CONTEXT.md)
 - [Canonical engineering constraints](AGENTS.md)
 
 ## License

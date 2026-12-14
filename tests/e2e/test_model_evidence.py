@@ -19,6 +19,17 @@ class ModelEvidence(unittest.TestCase):
             code, data = call(saved["url"] + "?" + urlencode({"known_at": now()}))
             self.assertEqual(code, 200)
             self.assertEqual(data["links"], saved["links"])
+            code, snapshot = call(saved["snapshot"])
+            self.assertEqual(code,200)
+            self.assertEqual(snapshot["model_evidence_count"],2)
+            self.assertEqual(snapshot["digest"],saved["snapshot_digest"])
+            self.assertEqual(snapshot["context"],saved["context"])
+            self.assertTrue(call(saved["snapshot"]+"/replay",{})[1]["matched"])
+            code, decision=call(saved["decision"]+"/replay",{})
+            self.assertEqual(code,200)
+            self.assertTrue(decision["report"]["matched"])
+            self.assertTrue(decision["context_attachment_verified"])
+            self.assertEqual(decision["original_envelope_digest"],saved["decision_digest"])
             return
         source = {"id":"model-evidence-fixture","name":"civil water gauge","kind":"sensor","classification":"internal"}
         self.assertEqual(call("/api/v1/sources", source, WRITE)[0], 200)
@@ -69,6 +80,65 @@ class ModelEvidence(unittest.TestCase):
         self.assertTrue(all(x["revision_id"]==revision and x["source_claims_verified"] is False for x in data["links"]))
         self.assertFalse(data["production_activation_authorized"])
         self.assertEqual(call(path+query)[1],before)
-        artifact.write_text(json.dumps({"url":url,"links":data["links"]}))
+        context_url="/api/v1/context/entities/"+entity
+        old=call(context_url+query)
+        self.assertEqual(old[0],200)
+        self.assertNotIn("model_evidence",old[1]["context"])
+        current_known=now()
+        context_query="?"+urlencode({"valid_at":at,"known_at":current_known})
+        code,context=call(context_url+context_query)
+        self.assertEqual(code,200)
+        evidence=context["context"]["model_evidence"]
+        self.assertEqual(len(evidence),2)
+        self.assertTrue(all(e["support"]=="context" and not e["source_claims_verified"] and not e["production_activation_authorized"] for e in evidence))
+        self.assertEqual(context["context"]["facts"],old[1]["context"]["facts"])
+        capture_url="/api/v1/time-machine/entities/"+entity+"/capture"
+        code,snapshot=call(capture_url,{"valid_at":at,"known_at":current_known})
+        self.assertEqual(code,200)
+        self.assertEqual(snapshot["model_evidence_count"],2)
+        self.assertEqual(snapshot["context"],context["context"])
+        snapshot_url="/api/v1/time-machine/snapshots/"+snapshot["snapshot_id"]
+        self.assertEqual(call(snapshot_url,token=WRITE)[0],403)
+        self.assertEqual(call(snapshot_url,headers={"x-swp-tenant":"other-evidence-cell"})[0],403)
+        self.assertTrue(call(snapshot_url+"/replay",{})[1]["matched"])
+        req={"text":"FIND entity WHERE entity_type = water_gauge LIMIT 10","valid_at":at,"known_at":current_known,"confirmed":False,
+             "context_snapshot":{"snapshot_id":snapshot["snapshot_id"],"digest":snapshot["digest"]}}
+        self.assertEqual(call("/api/v1/geo/execute",{**req,"context_snapshot":{**req["context_snapshot"],"digest":"0"*64}})[0],409)
+        self.assertEqual(call("/api/v1/geo/execute",{**req,"known_at":known})[0],409)
+        code,decision=call("/api/v1/geo/execute",req)
+        self.assertEqual(code,200)
+        self.assertTrue(decision["assurance"]["confidence"]["abstain"])
+        decision_url="/api/v1/decisions/"+decision["decision_id"]
+        code,audit=call(decision_url)
+        self.assertEqual(code,200)
+        refs=[e for e in audit["decision"]["evidence"] if e["kind"]=="sealed_context_snapshot"]
+        self.assertEqual(len(refs),1)
+        self.assertEqual(refs[0]["support"],"context")
+        self.assertEqual(refs[0]["confidence"],0)
+        self.assertTrue(all(refs[0]["evidence_id"] not in c["evidence_ids"] for c in audit["decision"]["claims"]))
+        code,replay=call(decision_url+"/replay",{})
+        self.assertEqual(code,200)
+        self.assertTrue(replay["report"]["matched"])
+        self.assertTrue(replay["context_attachment_verified"])
+        # A bounded local concurrent workload, not a production capacity claim.
+        from concurrent.futures import ThreadPoolExecutor
+        from time import perf_counter
+        def read_once(i):
+            start=perf_counter()
+            if i%2:
+                status,body=call(snapshot_url)
+                self.assertEqual(status,200)
+                self.assertEqual(body["digest"],snapshot["digest"])
+            else:
+                status,body=call(decision_url+"/replay",{})
+                self.assertEqual(status,200)
+                self.assertTrue(body["report"]["matched"] and body["context_attachment_verified"])
+            return (perf_counter()-start)*1000
+        start=perf_counter()
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            times=sorted(executor.map(read_once,range(40)))
+        elapsed=perf_counter()-start
+        print("MODEL_CONTEXT_LOAD "+json.dumps({"requests":40,"concurrency":4,"successes":len(times),"p50_ms":round((times[19]+times[20])/2,3),"p95_ms":round(times[37],3),"max_ms":round(times[-1],3),"requests_per_second":round(40/elapsed,3)}),flush=True)
+        artifact.write_text(json.dumps({"url":url,"links":data["links"],"snapshot":snapshot_url,"context":snapshot["context"],"snapshot_digest":snapshot["digest"],"decision":decision_url,"decision_digest":decision["envelope_digest"],"engine_pin":os.environ["SWP_MODEL_EVIDENCE_ENGINE_SHA256"]}))
 if __name__=="__main__":
     unittest.main()

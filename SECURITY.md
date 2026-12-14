@@ -61,3 +61,7 @@ See [ADR-0015](docs/adr/ADR-0015-GOVERNED-RESEARCH-REGISTRY.md). Migration 0007 
 ## Governed model evidence and strict catalogue credentials
 
 Migration 0008 removes the implicit catalogue owner fallback and enforces scoped login identities at startup. The model evidence gateway has a distinct restricted PostgreSQL login; it links only replayed, pinned environmental receipts to existing historical revisions, not physical observations. Protect the gateway credential as a trusted service principal; SQL does not independently verify HTTP replay. See [ADR-0016](docs/adr/ADR-0016-MODEL-EVIDENCE.md). No global platform RLS or remote attestation claim.
+
+## World runtime and historical model context
+
+Migration 0009 adds tenant-specific runtime RLS across World/Knowledge/Assurance tables and a close-only world revision trigger. Set SWP_REQUIRE_SCOPED_WORLD_DB=true with a dedicated login as specified in [ADR-0017](docs/adr/ADR-0017-SCOPED-WORLD-CONTEXT.md). Development owner mode remains non-production. Model context stores exact receipt bytes and validates their scope and digest without asserting scientific correctness. No global user IAM or hostile shared-database claim.

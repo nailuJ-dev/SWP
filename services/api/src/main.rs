@@ -21,7 +21,7 @@ use swp_assurance::{
 };
 use swp_confidence::{Calibrator, ConfidenceInput, EvidenceAwareCalibrator};
 use swp_context_agent::{
-    build_entity_context, capture_entity_context, render_context, ContextRequest, ContextSnapshot,
+    capture_entity_context, render_context, ContextCapture, ContextRequest, ContextSnapshot,
     ContextSnapshotRepository, MemoryContextSnapshotRepository,
 };
 use swp_core_types::{EntityId, SourceId, TenantId};
@@ -124,6 +124,15 @@ struct GeoCommandRequest {
     known_at: DateTime<Utc>,
     #[serde(default)]
     confirmed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    context_snapshot: Option<ContextAttachment>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct ContextAttachment {
+    snapshot_id: Uuid,
+    digest: String,
 }
 
 #[derive(Deserialize)]
@@ -236,6 +245,18 @@ async fn main() {
                 .connect(&url)
                 .await
                 .expect("postgres connect");
+            match env::var("SWP_REQUIRE_SCOPED_WORLD_DB").as_deref() {
+                Ok("true") => {
+                    let allowed: bool = sqlx::query_scalar("SELECT public.swp_world_runtime_identity($1)")
+                        .bind(auth.scope())
+                        .fetch_one(&pool)
+                        .await
+                        .expect("world runtime identity denied");
+                    assert!(allowed, "world runtime identity denied");
+                }
+                Ok("false") | Err(env::VarError::NotPresent) => {}
+                _ => panic!("invalid scoped world database flag"),
+            }
             let pg_world = PostgresWorldRepository::new(pool.clone());
             let pg_knowledge = PostgresKnowledgeRepository::new(pool.clone());
             // Fail at startup rather than silently accepting a pre-v0.6 schema.
@@ -611,6 +632,23 @@ async fn search(
     Ok(Json(json!({"route":route_query(&q.q),"results":rows})))
 }
 
+async fn capture_with_model_evidence(
+    state: &AppState,
+    request: ContextRequest<'_>,
+) -> Result<Option<ContextCapture>, String> {
+    let Some(mut capture) =
+        capture_entity_context(&*state.world, &*state.knowledge, request).await?
+    else {
+        return Ok(None);
+    };
+    if let Some(store) = &state.model_evidence {
+        capture.model_evidence = store.capture_context(&capture).await?;
+    }
+    // Validate all associations before returning or sealing a snapshot.
+    render_context(&capture)?;
+    Ok(Some(capture))
+}
+
 async fn context(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -618,9 +656,12 @@ async fn context(
     Query(q): Query<ContextQuery>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
     let tenant_id = tenant(&headers)?;
-    let bundle = build_entity_context(
-        &*state.world,
-        &*state.knowledge,
+    if q.known_at > Utc::now() {
+        return Err((StatusCode::BAD_REQUEST, "future knowledge cutoff".into()));
+    }
+    context_read_gate(&state)?;
+    let bundle = capture_with_model_evidence(
+        &state,
         ContextRequest {
             tenant: &tenant_id,
             entity: &EntityId(id),
@@ -631,6 +672,10 @@ async fn context(
         },
     )
     .await
+    .map_err(internal)?
+    .as_ref()
+    .map(render_context)
+    .transpose()
     .map_err(internal)?;
     Ok(Json(json!({
         "context":bundle,
@@ -672,9 +717,8 @@ async fn capture_context(
     context_read_gate(&state)?;
     let capture = tokio::time::timeout(
         std::time::Duration::from_secs(5),
-        capture_entity_context(
-            &*state.world,
-            &*state.knowledge,
+        capture_with_model_evidence(
+            &state,
             ContextRequest {
                 tenant: &tenant_id,
                 entity: &EntityId(id),
@@ -707,7 +751,7 @@ async fn capture_context(
     Ok(Json(response))
 }
 fn context_snapshot_projection(s: &ContextSnapshot) -> Value {
-    json!({"snapshot_id":s.snapshot_id,"digest":s.digest,"created_at":s.created_at,"engine_version":s.engine_version,"valid_at":s.capture.valid_at,"known_at":s.capture.known_at,"document_count":s.capture.documents.len(),"chunk_count":s.capture.chunks.len(),"context":s.outcome,"scope":"selected_entity_documentary_context","note":"Historical context and source references, not verified technical guidance. Digest refers to complete stored capture."})
+    json!({"snapshot_id":s.snapshot_id,"digest":s.digest,"created_at":s.created_at,"engine_version":s.engine_version,"valid_at":s.capture.valid_at,"known_at":s.capture.known_at,"document_count":s.capture.documents.len(),"chunk_count":s.capture.chunks.len(),"model_evidence_count":s.capture.model_evidence.len(),"context":s.outcome,"scope":"selected_entity_documentary_context","note":"Historical context and source references, not verified technical guidance. Digest refers to complete stored capture."})
 }
 async fn context_snapshot_get(
     State(state): State<AppState>,
@@ -846,6 +890,56 @@ async fn decision_reasoning(
     Ok(Json(json!({"reasoning":reasoning_record(&envelope)})))
 }
 
+/// Resolve an explicitly pinned, immutable context snapshot. It must concern a
+/// revision returned by the query at the identical two clocks. It never grants
+/// permission, supports a claim, or contributes to the confidence calculation.
+async fn attached_context(
+    state: &AppState,
+    tenant: &TenantId,
+    attachment: &ContextAttachment,
+    valid_at: DateTime<Utc>,
+    known_at: DateTime<Utc>,
+    outcome: &Value,
+) -> Result<ContextSnapshot, (StatusCode, String)> {
+    let bad = || {
+        (
+            StatusCode::CONFLICT,
+            "context attachment mismatch".to_owned(),
+        )
+    };
+    let snapshot = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        state.context_snapshots.get(tenant, attachment.snapshot_id),
+    )
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::REQUEST_TIMEOUT,
+            "context attachment timed out".into(),
+        )
+    })?
+    .map_err(internal)?
+    .ok_or((StatusCode::NOT_FOUND, "context snapshot not found".into()))?;
+    let entity = snapshot.capture.entity.entity_id.0.to_string();
+    let revision = snapshot.capture.entity.revision_id.to_string();
+    if snapshot.digest != attachment.digest
+        || snapshot.snapshot_id != attachment.snapshot_id
+        || snapshot.tenant() != tenant
+        || snapshot.capture.valid_at != valid_at
+        || snapshot.capture.known_at != known_at
+        || !snapshot.verify().map_err(internal)?
+        || render_context(&snapshot.capture).map_err(internal)? != snapshot.outcome
+        || !outcome["features"].as_array().is_some_and(|features| {
+            features
+                .iter()
+                .any(|f| f["entity_id"] == entity && f["revision_id"] == revision)
+        })
+    {
+        return Err(bad());
+    }
+    Ok(snapshot)
+}
+
 async fn decision_replay(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -880,6 +974,28 @@ async fn decision_replay(
             .assurance_gate
             .preflight(&envelope.plan, false, "cell-read"),
     )?;
+    let context_verified = if let Some(value) = envelope.request.get("context_snapshot") {
+        let attachment: ContextAttachment =
+            serde_json::from_value(value.clone()).map_err(internal)?;
+        let snapshot = attached_context(
+            &state,
+            &tenant_id,
+            &attachment,
+            envelope.valid_at,
+            envelope.known_at,
+            &envelope.outcome,
+        )
+        .await?;
+        if snapshot.created_at > envelope.created_at {
+            return Err((
+                StatusCode::CONFLICT,
+                "context attachment created after decision".into(),
+            ));
+        }
+        true
+    } else {
+        false
+    };
     let report = replay(trace, &tenant_id, &envelope.outcome)
         .await
         .map_err(|_| {
@@ -889,7 +1005,7 @@ async fn decision_replay(
             )
         })?;
     Ok(Json(
-        json!({"decision_id":id,"report":report,"capture_level":"r2","replay_engine":env!("CARGO_PKG_VERSION"),"original_envelope_digest":envelope.envelope_digest,"original_result":if report.matched {Some(envelope.outcome)} else {None},"note":"Current deterministic geo engine; no live WorldRepository reads. No model or binary-environment replay. Original decision remains immutable."}),
+        json!({"decision_id":id,"report":report,"capture_level":"r2","replay_engine":env!("CARGO_PKG_VERSION"),"original_envelope_digest":envelope.envelope_digest,"context_attachment_verified":context_verified,"original_result":if report.matched {Some(envelope.outcome)} else {None},"note":"Current deterministic geo engine; no live WorldRepository reads. No model or binary-environment replay. Original decision remains immutable."}),
     ))
 }
 
@@ -1055,6 +1171,24 @@ async fn geo_execute(
         .iter()
         .map(|e| e.evidence_id.clone())
         .collect::<Vec<_>>();
+    if let Some(attachment) = &req.context_snapshot {
+        let snapshot = attached_context(
+            &state,
+            &tenant_id,
+            attachment,
+            req.valid_at,
+            req.known_at,
+            &outcome,
+        )
+        .await?;
+        evidence.push(EvidenceRef {
+            evidence_id: format!("context-snapshot:{}", snapshot.snapshot_id),
+            kind: "sealed_context_snapshot".into(),
+            reference: format!("{}:{}", snapshot.snapshot_id, snapshot.digest),
+            support: EvidenceSupport::Context,
+            confidence: 0.0,
+        });
+    }
     let tools = vec![ToolRecord {
         tool_id: "geo.execute.aggregate".into(),
         input_digest: request_digest.clone(),

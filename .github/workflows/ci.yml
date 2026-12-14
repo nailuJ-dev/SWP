@@ -44,6 +44,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" --single-transaction -f deploy/migrations/0006_research_catalogue.sql
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" --single-transaction -f deploy/migrations/0007_research_governance.sql
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" --single-transaction -f deploy/migrations/0008_model_evidence.sql
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" --single-transaction -f deploy/migrations/0009_world_runtime_rls.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -116,8 +117,21 @@ jobs:
         run: |
           set -euo pipefail
           cargo build --locked -p swp-api
+          psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "CREATE ROLE swp_ci_http_runtime LOGIN PASSWORD 'fixture-only-http-runtime' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
+          psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -v tenant=e2e-cell -v runtime_role=swp_ci_http_runtime -f deploy/provision_world_runtime_role.sql
+          runtime_url=$(python3 - "$DATABASE_URL" <<'PY'
+          import sys
+          from urllib.parse import urlsplit,urlunsplit
+          u=urlsplit(sys.argv[1])
+          print(urlunsplit((u.scheme,"swp_ci_http_runtime:fixture-only-http-runtime@"+u.netloc.rsplit("@",1)[-1],u.path,u.query,"")))
+          PY
+          )
           for backend in memory postgres; do
-            SWP_STORAGE_BACKEND="$backend" target/debug/swp-api > /tmp/swp-api.log 2>&1 &
+            if [[ "$backend" == postgres ]]; then
+              DATABASE_URL="$runtime_url" SWP_REQUIRE_SCOPED_WORLD_DB=true SWP_STORAGE_BACKEND=postgres target/debug/swp-api > /tmp/swp-api.log 2>&1 &
+            else
+              SWP_STORAGE_BACKEND=memory target/debug/swp-api > /tmp/swp-api.log 2>&1 &
+            fi
             pid=$!
             trap 'kill "$pid" 2>/dev/null || true' EXIT
             for i in $(seq 1 50); do
@@ -131,7 +145,7 @@ jobs:
             trap - EXIT
           done
           # PostGIS retains both captures across a fresh API process.
-          SWP_STORAGE_BACKEND=postgres target/debug/swp-api >/tmp/swp-api-restart.log 2>&1 &
+          DATABASE_URL="$runtime_url" SWP_REQUIRE_SCOPED_WORLD_DB=true SWP_STORAGE_BACKEND=postgres target/debug/swp-api >/tmp/swp-api-restart.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 50); do
@@ -148,10 +162,13 @@ jobs:
           wait "$pid" || true
           trap - EXIT
       - name: Model evidence graph E2E
+        env:
+          SWP_MODEL_RECOVERY_RECEIPT: /tmp/swp-model-recovery.json
         run: bash tests/e2e/run_model_evidence.sh
       - name: Transactional catalogue API and operator admission E2E
         env:
           SWP_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          SWP_MODEL_RECOVERY_RECEIPT: /tmp/swp-model-recovery.json
         run: bash tests/e2e/run_catalogue_governance.sh
       - name: Rust fmt (release gate)
         if: always()
