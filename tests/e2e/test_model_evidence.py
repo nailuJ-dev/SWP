@@ -24,6 +24,10 @@ class ModelEvidence(unittest.TestCase):
             self.assertEqual(snapshot["model_evidence_count"],2)
             self.assertEqual(snapshot["context"],saved["context"])
             self.assertTrue(call(saved["snapshot"]+"/replay",{})[1]["matched"])
+            code, decision=call(saved["decision"]+"/replay",{})
+            self.assertEqual(code,200)
+            self.assertTrue(decision["report"]["matched"])
+            self.assertTrue(decision["context_attachment_verified"])
             return
         source = {"id":"model-evidence-fixture","name":"civil water gauge","kind":"sensor","classification":"internal"}
         self.assertEqual(call("/api/v1/sources", source, WRITE)[0], 200)
@@ -95,6 +99,25 @@ class ModelEvidence(unittest.TestCase):
         self.assertEqual(call(snapshot_url,token=WRITE)[0],403)
         self.assertEqual(call(snapshot_url,headers={"x-swp-tenant":"other-evidence-cell"})[0],403)
         self.assertTrue(call(snapshot_url+"/replay",{})[1]["matched"])
-        artifact.write_text(json.dumps({"url":url,"links":data["links"],"snapshot":snapshot_url,"context":snapshot["context"]}))
+        req={"text":"FIND entity WHERE entity_type = water_gauge LIMIT 10","valid_at":at,"known_at":current_known,"confirmed":False,
+             "context_snapshot":{"snapshot_id":snapshot["snapshot_id"],"digest":snapshot["digest"]}}
+        self.assertEqual(call("/api/v1/geo/execute",{**req,"context_snapshot":{**req["context_snapshot"],"digest":"0"*64}})[0],409)
+        self.assertEqual(call("/api/v1/geo/execute",{**req,"known_at":known})[0],409)
+        code,decision=call("/api/v1/geo/execute",req)
+        self.assertEqual(code,200)
+        self.assertTrue(decision["assurance"]["confidence"]["abstain"])
+        decision_url="/api/v1/decisions/"+decision["decision_id"]
+        code,audit=call(decision_url)
+        self.assertEqual(code,200)
+        refs=[e for e in audit["decision"]["evidence"] if e["kind"]=="sealed_context_snapshot"]
+        self.assertEqual(len(refs),1)
+        self.assertEqual(refs[0]["support"],"context")
+        self.assertEqual(refs[0]["confidence"],0)
+        self.assertTrue(all(refs[0]["evidence_id"] not in c["evidence_ids"] for c in audit["decision"]["claims"]))
+        code,replay=call(decision_url+"/replay",{})
+        self.assertEqual(code,200)
+        self.assertTrue(replay["report"]["matched"])
+        self.assertTrue(replay["context_attachment_verified"])
+        artifact.write_text(json.dumps({"url":url,"links":data["links"],"snapshot":snapshot_url,"context":snapshot["context"],"decision":decision_url}))
 if __name__=="__main__":
     unittest.main()

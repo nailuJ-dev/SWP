@@ -124,6 +124,15 @@ struct GeoCommandRequest {
     known_at: DateTime<Utc>,
     #[serde(default)]
     confirmed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    context_snapshot: Option<ContextAttachment>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct ContextAttachment {
+    snapshot_id: Uuid,
+    digest: String,
 }
 
 #[derive(Deserialize)]
@@ -879,6 +888,40 @@ async fn decision_reasoning(
     Ok(Json(json!({"reasoning":reasoning_record(&envelope)})))
 }
 
+/// Resolve an explicitly pinned, immutable context snapshot. It must concern a
+/// revision returned by the query at the identical two clocks. It never grants
+/// permission, supports a claim, or contributes to the confidence calculation.
+async fn attached_context(
+    state: &AppState,
+    tenant: &TenantId,
+    attachment: &ContextAttachment,
+    valid_at: DateTime<Utc>,
+    known_at: DateTime<Utc>,
+    outcome: &Value,
+) -> Result<ContextSnapshot, (StatusCode, String)> {
+    let bad = || (StatusCode::CONFLICT, "context attachment mismatch".to_owned());
+    let snapshot = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        state.context_snapshots.get(tenant, attachment.snapshot_id),
+    ).await.map_err(|_| (StatusCode::REQUEST_TIMEOUT, "context attachment timed out".into()))?
+        .map_err(internal)?.ok_or((StatusCode::NOT_FOUND, "context snapshot not found".into()))?;
+    let entity = snapshot.capture.entity.entity_id.0.to_string();
+    let revision = snapshot.capture.entity.revision_id.to_string();
+    if snapshot.digest != attachment.digest
+        || snapshot.snapshot_id != attachment.snapshot_id
+        || snapshot.tenant() != tenant
+        || snapshot.capture.valid_at != valid_at
+        || snapshot.capture.known_at != known_at
+        || !snapshot.verify().map_err(internal)?
+        || render_context(&snapshot.capture).map_err(internal)? != snapshot.outcome
+        || !outcome["features"].as_array().is_some_and(|features| features.iter()
+            .any(|f| f["entity_id"] == entity && f["revision_id"] == revision))
+    {
+        return Err(bad());
+    }
+    Ok(snapshot)
+}
+
 async fn decision_replay(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -913,6 +956,16 @@ async fn decision_replay(
             .assurance_gate
             .preflight(&envelope.plan, false, "cell-read"),
     )?;
+    let context_verified = if let Some(value) = envelope.request.get("context_snapshot") {
+        let attachment: ContextAttachment = serde_json::from_value(value.clone()).map_err(internal)?;
+        let snapshot = attached_context(&state, &tenant_id, &attachment, envelope.valid_at, envelope.known_at, &envelope.outcome).await?;
+        if snapshot.created_at > envelope.created_at {
+            return Err((StatusCode::CONFLICT, "context attachment created after decision".into()));
+        }
+        true
+    } else {
+        false
+    };
     let report = replay(trace, &tenant_id, &envelope.outcome)
         .await
         .map_err(|_| {
@@ -922,7 +975,7 @@ async fn decision_replay(
             )
         })?;
     Ok(Json(
-        json!({"decision_id":id,"report":report,"capture_level":"r2","replay_engine":env!("CARGO_PKG_VERSION"),"original_envelope_digest":envelope.envelope_digest,"original_result":if report.matched {Some(envelope.outcome)} else {None},"note":"Current deterministic geo engine; no live WorldRepository reads. No model or binary-environment replay. Original decision remains immutable."}),
+        json!({"decision_id":id,"report":report,"capture_level":"r2","replay_engine":env!("CARGO_PKG_VERSION"),"original_envelope_digest":envelope.envelope_digest,"context_attachment_verified":context_verified,"original_result":if report.matched {Some(envelope.outcome)} else {None},"note":"Current deterministic geo engine; no live WorldRepository reads. No model or binary-environment replay. Original decision remains immutable."}),
     ))
 }
 
@@ -1088,6 +1141,16 @@ async fn geo_execute(
         .iter()
         .map(|e| e.evidence_id.clone())
         .collect::<Vec<_>>();
+    if let Some(attachment) = &req.context_snapshot {
+        let snapshot = attached_context(&state, &tenant_id, attachment, req.valid_at, req.known_at, &outcome).await?;
+        evidence.push(EvidenceRef {
+            evidence_id: format!("context-snapshot:{}", snapshot.snapshot_id),
+            kind: "sealed_context_snapshot".into(),
+            reference: format!("{}:{}", snapshot.snapshot_id, snapshot.digest),
+            support: EvidenceSupport::Context,
+            confidence: 0.0,
+        });
+    }
     let tools = vec![ToolRecord {
         tool_id: "geo.execute.aggregate".into(),
         input_digest: request_digest.clone(),
